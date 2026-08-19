@@ -4,306 +4,312 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>MedX Triage AI — Visible Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
-  :root {
-    --bg: #0f1420;
-    --panel: #171d2b;
-    --panel-2: #1e2536;
-    --border: #2a3345;
-    --text: #e6e9f0;
-    --text-dim: #9aa4b8;
-    --accent: #4f8cff;
-    --ok: #3ddc97;
-    --warn: #f5b942;
-    --danger: #ef5b5b;
-    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background:#f6f7f9; }
   body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family:'Inter', Helvetica, Arial, sans-serif; -webkit-font-smoothing:antialiased; color:#0f172a;
+    --bg:#f6f7f9; --panel:#ffffff; --panel2:#f8fafc; --line:#e2e8f0; --line2:#cbd5e1;
+    --text:#0f172a; --text2:#475569; --text3:#94a3b8;
+    --blue:#2563eb; --blueText:#1d4ed8; --blueSoft:#eff6ff; --blueLine:#bfdbfe;
+    --green:#047857; --greenSoft:#ecfdf5; --greenLine:#a7f3d0; --greenDot:#10b981;
+    --amber:#b45309; --amberSoft:#fffbeb; --amberLine:#fde68a;
+    --orange:#c2410c; --orangeSoft:#fff7ed; --orangeLine:#fed7aa;
+    --rose:#e11d48; --roseText:#9f1239; --roseBody:#881337; --roseMeta:#be123c; --roseSoft:#fff1f2; --roseLine:#fecdd3;
+    --shadow:0 1px 2px rgba(15,23,42,0.05);
   }
-  header {
-    padding: 16px 24px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
+  body.dark {
+    --bg:#0a0f1c; --panel:#0f1626; --panel2:#131c2e; --line:#1e293b; --line2:#334155;
+    --text:#e6ebf2; --text2:#94a3b8; --text3:#64748b;
+    --blue:#3b82f6; --blueText:#93c5fd; --blueSoft:#132038; --blueLine:#1e3a8a;
+    --green:#34d399; --greenSoft:#062a22; --greenLine:#065f46; --greenDot:#34d399;
+    --amber:#fbbf24; --amberSoft:#2b1f06; --amberLine:#78350f;
+    --orange:#fb923c; --orangeSoft:#2a1508; --orangeLine:#7c2d12;
+    --rose:#f43f5e; --roseText:#fecdd3; --roseBody:#fda4af; --roseMeta:#fb7185; --roseSoft:#2b0f18; --roseLine:#7f1d1d;
+    --shadow:0 1px 2px rgba(0,0,0,0.4);
+    background:var(--bg);
   }
-  header h1 { font-size: 18px; margin: 0; }
-  header .subtitle { color: var(--text-dim); font-size: 13px; }
-  header .session { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+  * { box-sizing:border-box; }
+  a { color:#2563eb; text-decoration:none; }
+  a:hover { color:#1d4ed8; text-decoration:underline; }
+  @keyframes dcFadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  @keyframes dcFlash { 0% { box-shadow:0 0 0 0 rgba(37,99,235,0); } 15% { box-shadow:0 0 0 4px rgba(37,99,235,0.20); } 100% { box-shadow:0 0 0 0 rgba(37,99,235,0); } }
+  @keyframes dcFlashRose { 0% { box-shadow:0 0 0 0 rgba(225,29,72,0); } 15% { box-shadow:0 0 0 5px rgba(225,29,72,0.24); } 100% { box-shadow:0 0 0 0 rgba(225,29,72,0); } }
+  @keyframes dcDot { 0%,80%,100% { opacity:.25; } 40% { opacity:1; } }
+  @keyframes dcPulseRing { 0% { opacity:.9; transform:scale(1); } 70% { opacity:0; transform:scale(2.2); } 100% { opacity:0; transform:scale(2.2); } }
 
-  .layout {
-    display: grid;
-    grid-template-columns: minmax(320px, 460px) 1fr;
-    gap: 0;
-    height: calc(100vh - 57px);
-  }
-  .chat-col {
-    display: flex;
-    flex-direction: column;
-    border-right: 1px solid var(--border);
-    min-width: 0;
-  }
-  .transcript {
-    flex: 1;
-    overflow-y: auto;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .bubble {
-    max-width: 90%;
-    padding: 10px 14px;
-    border-radius: 10px;
-    font-size: 14px;
-    line-height: 1.4;
-    white-space: pre-wrap;
-  }
-  .bubble.user {
-    align-self: flex-end;
-    background: var(--accent);
-    color: #fff;
-  }
-  .bubble.question {
-    align-self: flex-start;
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-  }
-  .bubble.error {
-    align-self: flex-start;
-    background: rgba(239, 91, 91, 0.15);
-    border: 1px solid var(--danger);
-    color: var(--danger);
-    font-family: var(--mono);
-    font-size: 12px;
-  }
-  .composer {
-    display: flex;
-    gap: 8px;
-    padding: 12px;
-    border-top: 1px solid var(--border);
-  }
-  .composer textarea {
-    flex: 1;
-    resize: none;
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: var(--text);
-    padding: 10px;
-    font-size: 14px;
-    font-family: inherit;
-    height: 52px;
-  }
-  .composer button {
-    background: var(--accent);
-    border: none;
-    color: #fff;
-    padding: 0 18px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 14px;
-  }
-  .composer button:disabled { opacity: 0.5; cursor: default; }
+  .app { min-height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--text); }
 
-  .state-col { overflow-y: auto; padding: 16px 24px; }
-  .panel {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    margin-bottom: 14px;
-  }
-  .panel-header {
-    padding: 10px 14px;
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-dim);
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .panel-body { padding: 12px 14px; font-size: 14px; }
-  .empty { color: var(--text-dim); font-style: italic; font-size: 13px; }
+  header.app-header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 24px; background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand-badge { width:30px; height:30px; border-radius:8px; background:var(--blue); display:flex; align-items:center; justify-content:center; color:#fff; font-size:15px; font-weight:700; flex:none; }
+  .brand-text { display:flex; flex-direction:column; line-height:1.25; }
+  .brand-name { font-size:14px; font-weight:600; letter-spacing:-0.01em; }
+  .brand-sub { font-size:11px; color:var(--text2); }
+  .spacer { flex:1; }
+  .turn-pill { display:flex; align-items:center; gap:8px; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel2); }
+  .mono { font-family:'JetBrains Mono', monospace; }
+  .hdr-btn { font-family:inherit; font-size:12px; font-weight:500; color:var(--text2); background:var(--panel); border:1px solid var(--line2); border-radius:6px; padding:7px 12px; cursor:pointer; }
+  .hdr-btn:hover { color:var(--text); border-color:var(--blue); }
 
-  .risk-badge {
-    display: inline-block;
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-  }
-  .risk-low { background: rgba(61,220,151,0.15); color: var(--ok); }
-  .risk-moderate { background: rgba(245,185,66,0.15); color: var(--warn); }
-  .risk-urgent, .risk-critical { background: rgba(239,91,91,0.18); color: var(--danger); }
+  main.layout { flex:1; display:flex; flex-wrap:wrap; align-items:stretch; gap:0; }
 
-  .subject-card {
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-bottom: 10px;
-    background: var(--panel-2);
-  }
-  .subject-card:last-child { margin-bottom: 0; }
-  .subject-title { font-weight: 600; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
-  .subject-id { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
-  .symptom-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 13px;
-    padding: 4px 0;
-    border-top: 1px solid var(--border);
-  }
-  .symptom-row:first-of-type { border-top: none; }
-  .status-tag {
-    font-size: 11px;
-    padding: 1px 8px;
-    border-radius: 999px;
-    text-transform: uppercase;
-    font-weight: 600;
-  }
-  .status-confirmed { background: rgba(61,220,151,0.15); color: var(--ok); }
-  .status-suspected { background: rgba(79,140,255,0.15); color: var(--accent); }
-  .status-uncertain { background: rgba(245,185,66,0.15); color: var(--warn); }
-  .status-unknown { background: rgba(154,164,184,0.15); color: var(--text-dim); }
+  section.chat-col { flex:1 1 560px; min-width:0; display:flex; flex-direction:column; padding:20px 24px 24px; gap:16px; }
 
-  ul.plain { margin: 0; padding-left: 18px; }
-  ul.plain li { margin-bottom: 4px; font-size: 13px; }
+  .risk-banner { display:flex; gap:14px; align-items:flex-start; padding:14px 16px; border:1px solid var(--roseLine); border-left:4px solid var(--rose); background:var(--roseSoft); border-radius:6px; }
+  .risk-dot { flex:none; width:22px; height:22px; border-radius:50%; background:var(--rose); color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; margin-top:1px; }
+  .risk-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .risk-level { font-size:13px; font-weight:700; color:var(--roseText); letter-spacing:0.04em; text-transform:uppercase; }
+  .risk-meta { font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--roseMeta); }
+  .risk-reason { margin:0; font-size:14px; line-height:1.5; color:var(--roseBody); }
+  .risk-action { margin:2px 0 0; font-size:12px; color:var(--roseMeta); }
 
-  .anomaly {
-    border-left: 3px solid var(--text-dim);
-    padding: 6px 10px;
-    margin-bottom: 8px;
-    font-size: 13px;
-    border-radius: 0 6px 6px 0;
-    background: var(--panel-2);
-  }
-  .anomaly:last-child { margin-bottom: 0; }
-  .anomaly-type {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    display: block;
-    margin-bottom: 2px;
-  }
-  .anomaly.contradiction, .anomaly.inconsistency {
-    border-left-color: var(--danger);
-  }
-  .anomaly.contradiction .anomaly-type, .anomaly.inconsistency .anomaly-type {
-    color: var(--danger);
-  }
-  .anomaly.correction { border-left-color: var(--warn); }
-  .anomaly.correction .anomaly-type { color: var(--warn); }
-  .anomaly.ambiguity { border-left-color: var(--accent); }
-  .anomaly.ambiguity .anomaly-type { color: var(--accent); }
+  .transcript-wrap { flex:1; display:flex; flex-direction:column; gap:14px; padding:4px 2px; }
+  .start-card { display:flex; flex-direction:column; gap:6px; padding:6px 2px; }
+  .start-title { font-size:14px; font-weight:600; color:var(--text); }
+  .start-blurb { font-size:13px; line-height:1.5; color:var(--text2); max-width:52ch; }
 
-  details.turn {
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    margin-bottom: 8px;
-    background: var(--panel-2);
-    overflow: hidden;
-  }
-  details.turn:last-child { margin-bottom: 0; }
-  details.turn summary {
-    padding: 8px 12px;
-    cursor: pointer;
-    font-size: 13px;
-    color: var(--text-dim);
-  }
-  details.turn[open] summary { color: var(--text); border-bottom: 1px solid var(--border); }
-  details.turn .turn-body { padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+  .msg-row { display:flex; animation:dcFadeUp .35s ease both; }
+  .msg-row.user { justify-content:flex-end; }
+  .msg-row.ai { justify-content:flex-start; }
+  .msg-col { max-width:80%; display:flex; flex-direction:column; gap:5px; }
+  .msg-row.user .msg-col { align-items:flex-end; }
+  .bubble-user { background:var(--blue); color:#fff; padding:11px 14px; border-radius:10px 10px 3px 10px; font-size:14px; line-height:1.55; white-space:pre-wrap; }
+  .bubble-ai { background:var(--panel); border:1px solid var(--line); color:var(--text); padding:12px 15px; border-radius:10px 10px 10px 3px; font-size:14px; line-height:1.55; box-shadow:var(--shadow); white-space:pre-wrap; }
+  .bubble-ai .tag { display:block; font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--blueText); margin-bottom:6px; letter-spacing:0.04em; }
+  .msg-stamp { font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text3); }
+  .bubble-error { background:var(--roseSoft); border:1px solid var(--roseLine); color:var(--roseText); padding:10px 14px; border-radius:8px; font-family:'JetBrains Mono', monospace; font-size:12px; }
 
-  .badge-outline {
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 1px 8px;
-    font-size: 11px;
-    color: var(--text-dim);
+  .thinking { display:flex; align-items:center; gap:8px; padding:2px 4px; }
+  .thinking .dot { width:6px; height:6px; border-radius:50%; background:var(--blue); animation:dcDot 1.1s infinite; }
+  .thinking .dot:nth-child(2) { animation-delay:.15s; }
+  .thinking .dot:nth-child(3) { animation-delay:.3s; }
+  .thinking span.label { font-size:12px; color:var(--text2); }
+
+  .composer-card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:10px; box-shadow:var(--shadow); }
+  .suggest-label { font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text3); letter-spacing:0.04em; }
+  .suggest-wrap { display:flex; flex-wrap:wrap; gap:8px; }
+  .suggest-chip { font-family:inherit; text-align:left; font-size:13px; line-height:1.45; color:var(--text2); background:var(--panel2); border:1px solid var(--line); border-radius:16px; padding:8px 13px; cursor:pointer; max-width:100%; }
+  .suggest-chip:hover { border-color:var(--blue); color:var(--blueText); background:var(--blueSoft); }
+  .composer-row { display:flex; gap:8px; align-items:flex-end; }
+  .composer-row textarea { flex:1; resize:none; font-family:inherit; font-size:14px; line-height:1.5; color:var(--text); background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:10px 12px; height:52px; }
+  .composer-row textarea:focus { outline:none; border-color:var(--blue); }
+  .send-btn { font-family:inherit; font-size:13px; font-weight:600; color:#fff; background:var(--blue); border:none; border-radius:6px; padding:0 18px; height:52px; cursor:pointer; flex:none; }
+  .send-btn:disabled { opacity:.5; cursor:default; }
+  .demo-row { display:flex; align-items:center; gap:10px; padding:0 2px; }
+  .demo-row .hint { font-size:11px; color:var(--text3); }
+
+  aside.case-col { flex:1 1 400px; max-width:520px; min-width:0; border-left:1px solid var(--line); background:var(--panel); padding:20px; display:flex; flex-direction:column; gap:16px; }
+  .case-title-row { display:flex; align-items:center; gap:10px; }
+  .case-title-row h2 { margin:0; font-size:13px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--text2); }
+  .rule { flex:1; height:1px; background:var(--line); }
+  .updating { display:flex; align-items:center; gap:6px; }
+  .pulse-dot { position:relative; width:7px; height:7px; border-radius:50%; background:var(--blue); }
+  .pulse-dot::after { content:''; position:absolute; inset:0; border-radius:50%; background:var(--blue); animation:dcPulseRing 1.4s infinite; }
+  .updating span.label { font-size:11px; color:var(--blueText); font-weight:500; }
+
+  .panel-card { border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .panel-card-head { display:flex; align-items:center; justify-content:space-between; padding:10px 13px; background:var(--panel2); border-bottom:1px solid var(--line); }
+  .panel-card-head span.title { font-size:12px; font-weight:600; color:var(--text); }
+  .panel-card-head span.count { font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text2); }
+  .panel-card-body { padding:12px 13px; display:flex; flex-direction:column; gap:14px; }
+  .muted-note { font-size:12px; color:var(--text3); }
+
+  .subject-block { display:flex; flex-direction:column; gap:8px; animation:dcFadeUp .3s ease both; }
+  .subject-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .subject-head .name { font-size:13px; font-weight:600; color:var(--text); }
+  .subject-head .meta { font-size:11px; color:var(--text2); }
+  .symptom-item { display:flex; flex-direction:column; gap:3px; padding-left:10px; border-left:2px solid var(--line); }
+  .symptom-item .row { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+  .symptom-item .label { font-size:13px; color:var(--text); }
+  .status-tag { font-size:10px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; border-radius:4px; padding:2px 6px; border:1px solid transparent; }
+  .status-confirmed { color:var(--green); background:var(--greenSoft); border-color:var(--greenLine); }
+  .status-suspected { color:var(--amber); background:var(--amberSoft); border-color:var(--amberLine); }
+  .status-uncertain { color:var(--orange); background:var(--orangeSoft); border-color:var(--orangeLine); }
+  .status-unknown { color:var(--text3); background:var(--panel2); border-color:var(--line); }
+  .status-critical { color:var(--roseMeta); background:var(--roseSoft); border-color:var(--roseLine); }
+  .obs-wrap { display:flex; flex-wrap:wrap; gap:6px; padding-top:2px; }
+  .obs-chip { font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text2); background:var(--panel2); border:1px solid var(--line); border-radius:4px; padding:3px 7px; }
+
+  .anomaly-card { display:flex; gap:11px; align-items:flex-start; background:var(--roseSoft); border:1px solid var(--roseLine); border-left:4px solid var(--rose); border-radius:6px; padding:11px 12px; animation:dcFadeUp .3s ease both; }
+  .anomaly-card .dot { flex:none; width:18px; height:18px; border-radius:50%; background:var(--rose); color:#fff; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; margin-top:1px; }
+  .anomaly-card .title { font-size:12px; font-weight:600; color:var(--roseText); }
+  .anomaly-card .detail { font-size:12px; line-height:1.5; color:var(--roseBody); }
+  .anomaly-card .meta { font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--roseMeta); }
+  .no-anomalies { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text2); }
+  .no-anomalies .dot { width:7px; height:7px; border-radius:50%; background:var(--greenDot); }
+
+  .gap-wrap { display:flex; flex-wrap:wrap; gap:7px; }
+  .gap-chip { font-size:11px; color:var(--text2); border:1px dashed var(--line2); border-radius:5px; padding:4px 9px; background:var(--panel2); }
+  .clarify-card { display:flex; gap:9px; align-items:flex-start; background:var(--blueSoft); border:1px solid var(--blueLine); border-radius:6px; padding:10px 11px; margin-top:11px; }
+  .clarify-card .dot { flex:none; width:16px; height:16px; border-radius:50%; background:var(--blue); color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; margin-top:1px; }
+  .clarify-card .title { font-size:12px; font-weight:600; color:var(--blueText); }
+  .clarify-card .note { font-size:11.5px; line-height:1.45; color:var(--blueText); }
+
+  .timeline-toggle { width:100%; font-family:inherit; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 13px; background:var(--panel2); border:0; border-bottom:1px solid var(--line); cursor:pointer; text-align:left; }
+  .timeline-toggle:hover { opacity:.85; }
+  .timeline-toggle span.title { font-size:12px; font-weight:600; color:var(--text); }
+  .timeline-body { padding:12px 13px; display:flex; flex-direction:column; gap:11px; }
+  .summary-label { font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text3); display:block; margin-bottom:4px; }
+  .summary-text { margin:0; font-size:12px; line-height:1.55; color:var(--text2); }
+  .log-item { display:flex; gap:11px; align-items:flex-start; padding-bottom:11px; }
+  .log-rail { display:flex; flex-direction:column; align-items:center; flex:none; padding-top:3px; }
+  .log-rail .node { width:7px; height:7px; border-radius:50%; background:var(--text3); }
+  .log-rail .stem { width:1px; flex:1; min-height:14px; background:var(--line); }
+  .log-turn { font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text3); }
+  .log-text { font-size:12px; line-height:1.45; color:var(--text2); }
+
+  @media (max-width: 900px) {
+    aside.case-col { border-left:none; border-top:1px solid var(--line); max-width:none; }
+    header.app-header { padding:12px 16px; }
+    section.chat-col, aside.case-col { padding:16px; }
+    .brand-sub { display:none; }
+  }
+  @media (max-width: 520px) {
+    .turn-pill { display:none; }
+    .hdr-btn { padding:7px 9px; font-size:11px; }
   }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>MedX Triage AI</h1>
-  <span class="subtitle">Visible prototype — structured extraction, anomaly detection, uncertainty &amp; context tracking</span>
-  <span class="session">session: <span id="sessionIdLabel">(new)</span></span>
-</header>
-
-<div class="layout">
-  <div class="chat-col">
-    <div class="transcript" id="transcript"></div>
-    <form class="composer" id="composer">
-      <textarea id="messageInput" placeholder="Describe symptoms in natural language, e.g. 'My son has had a fever for 2 days and I think he also has a cough'"></textarea>
-      <button type="submit" id="sendBtn">Send</button>
-    </form>
-  </div>
-
-  <div class="state-col">
-    <div class="panel">
-      <div class="panel-header">1. Latest user message</div>
-      <div class="panel-body" id="panelUserMessage"><span class="empty">No messages yet.</span></div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-header">
-        Risk assessment
-        <span id="riskBadge" class="risk-badge risk-low">low</span>
+<div class="app">
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-badge">M</div>
+      <div class="brand-text">
+        <span class="brand-name">MedX Triage AI</span>
+        <span class="brand-sub">Clinical decision support — prototype</span>
       </div>
-      <div class="panel-body" id="panelRiskReason"><span class="empty">No risk assessed yet.</span></div>
     </div>
+    <div class="spacer"></div>
+    <div class="turn-pill">
+      <span class="mono" style="font-size:11px;color:var(--text2)">TURN</span>
+      <span class="mono" id="turnLabel" style="font-size:11px;font-weight:500;color:var(--text)">0</span>
+    </div>
+    <button type="button" class="hdr-btn" id="themeBtn">Dark theme</button>
+    <button type="button" class="hdr-btn" id="resetBtn">Start over</button>
+  </header>
 
-    <div class="panel">
-      <div class="panel-header">2. Extracted subjects &amp; symptoms</div>
-      <div class="panel-body" id="panelSubjects"><span class="empty">No subjects extracted yet.</span></div>
-    </div>
+  <main class="layout">
+    <section class="chat-col">
+      <div id="riskBanner"></div>
 
-    <div class="panel">
-      <div class="panel-header">3. Anomalies (contradictions / inconsistencies / corrections / ambiguities)</div>
-      <div class="panel-body" id="panelAnomalies"><span class="empty">No anomalies detected.</span></div>
-    </div>
+      <div class="transcript-wrap">
+        <div class="start-card" id="startCard">
+          <span class="start-title">Describe symptoms, in your own words</span>
+          <span class="start-blurb">Type what's going on for yourself, your child, or anyone else you're describing. Mention multiple people if needed — the record on the right fills in as the conversation develops.</span>
+        </div>
+        <div id="transcript"></div>
+        <div id="thinking" class="thinking" style="display:none">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="label">Reading the last message…</span>
+        </div>
+      </div>
 
-    <div class="panel">
-      <div class="panel-header">4. Missing information</div>
-      <div class="panel-body" id="panelMissing"><span class="empty">Nothing flagged as missing.</span></div>
-    </div>
+      <div class="composer-card">
+        <div id="suggestWrap">
+          <span class="suggest-label">SUGGESTED MESSAGES</span>
+          <div class="suggest-wrap" id="suggestChips"></div>
+        </div>
+        <form class="composer-row" id="composer">
+          <textarea id="messageInput" placeholder="e.g. My son has had a fever for 2 days and I think he also has a cough"></textarea>
+          <button type="submit" class="send-btn" id="sendBtn">Send</button>
+        </form>
+        <div class="demo-row">
+          <span class="mono" style="font-size:10px;color:var(--text3)">SESSION</span>
+          <span class="hint mono" id="sessionHint">(new)</span>
+        </div>
+      </div>
+    </section>
 
-    <div class="panel">
-      <div class="panel-header">5. Uncertain information</div>
-      <div class="panel-body" id="panelUncertain"><span class="empty">Nothing flagged as uncertain.</span></div>
-    </div>
+    <aside class="case-col">
+      <div class="case-title-row">
+        <h2>Case record</h2>
+        <div class="rule"></div>
+        <div class="updating" id="updatingIndicator" style="display:none">
+          <span class="pulse-dot"></span>
+          <span class="label">Updating the record</span>
+        </div>
+      </div>
 
-    <div class="panel">
-      <div class="panel-header">6. Next question</div>
-      <div class="panel-body" id="panelNextQuestion"><span class="empty">No follow-up question yet.</span></div>
-    </div>
+      <div class="panel-card" id="detailsAnim">
+        <div class="panel-card-head">
+          <span class="title">Captured details</span>
+          <span class="count" id="subjectCount">0 patients</span>
+        </div>
+        <div class="panel-card-body" id="subjectsBody">
+          <span class="muted-note">Nothing captured yet.</span>
+        </div>
+      </div>
 
-    <div class="panel">
-      <div class="panel-header">7. Context evolution</div>
-      <div class="panel-body" id="panelHistory"><span class="empty">No turns yet.</span></div>
-    </div>
-  </div>
+      <div class="panel-card" id="anomalyAnim">
+        <div class="panel-card-head">
+          <span class="title">Conflicts</span>
+          <span class="count" id="anomalyCount">none</span>
+        </div>
+        <div class="panel-card-body" id="anomaliesBody">
+          <div class="no-anomalies"><span class="dot"></span>Nothing conflicting so far.</div>
+        </div>
+      </div>
+
+      <div class="panel-card" id="gapsAnim">
+        <div class="panel-card-head">
+          <span class="title">Still missing</span>
+          <span class="count" id="gapCount">0 open</span>
+        </div>
+        <div class="panel-card-body" id="gapsBody">
+          <div class="gap-wrap"></div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <button type="button" class="timeline-toggle" id="timelineToggle">
+          <span class="title">How the case changed</span>
+          <span class="count mono" id="timelineToggleLabel">HIDE</span>
+        </button>
+        <div class="timeline-body" id="timelineBody">
+          <p class="summary-text"><span class="summary-label">SUMMARY</span><span id="contextSummary">Nothing recorded yet. Waiting for the first message.</span></p>
+          <div id="logWrap"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
 </div>
 
 <script>
 (function () {
-  const transcript = document.getElementById("transcript");
-  const composer = document.getElementById("composer");
-  const messageInput = document.getElementById("messageInput");
-  const sendBtn = document.getElementById("sendBtn");
-  const sessionIdLabel = document.getElementById("sessionIdLabel");
+  "use strict";
+
+  const SUGGESTIONS = [
+    "My daughter is 4. She's had a fever since Saturday and now she won't drink anything.",
+    "My son is 7 and has had a fever and a headache for two days.",
+    "I'm 34 and I've had chest tightness on and off since this morning."
+  ];
+
+  const el = (id) => document.getElementById(id);
+  const transcript = el("transcript");
+  const composer = el("composer");
+  const messageInput = el("messageInput");
+  const sendBtn = el("sendBtn");
+  const thinking = el("thinking");
+  const startCard = el("startCard");
+  const suggestWrap = el("suggestWrap");
+  const suggestChips = el("suggestChips");
+  const sessionHint = el("sessionHint");
+  const turnLabel = el("turnLabel");
+  const themeBtn = el("themeBtn");
+  const resetBtn = el("resetBtn");
+  const timelineToggle = el("timelineToggle");
+  const timelineBody = el("timelineBody");
+  const timelineToggleLabel = el("timelineToggleLabel");
+  const updatingIndicator = el("updatingIndicator");
 
   let sessionId = "";
+  let turnCount = 0;
+  let timelineOpen = true;
+  let dark = false;
 
   function escapeHtml(str) {
     const div = document.createElement("div");
@@ -311,114 +317,265 @@
     return div.innerHTML;
   }
 
-  function addBubble(kind, text) {
-    const div = document.createElement("div");
-    div.className = "bubble " + kind;
-    div.textContent = text;
-    transcript.appendChild(div);
-    transcript.scrollTop = transcript.scrollHeight;
-  }
-
-  function renderSubjects(subjects) {
-    const el = document.getElementById("panelSubjects");
-    if (!subjects || subjects.length === 0) {
-      el.innerHTML = '<span class="empty">No subjects extracted yet.</span>';
-      return;
-    }
-    el.innerHTML = subjects.map(function (s) {
-      const symptomRows = (s.symptoms || []).map(function (sym) {
-        const details = [sym.duration, sym.severity, sym.onset]
-          .filter(function (v) { return v && v !== "unknown"; })
-          .join(" · ");
-        return '<div class="symptom-row">' +
-          '<span>' + escapeHtml(sym.name) + (details ? ' <span class="empty">(' + escapeHtml(details) + ')</span>' : '') + '</span>' +
-          '<span class="status-tag status-' + escapeHtml(sym.status) + '">' + escapeHtml(sym.status) + '</span>' +
-          '</div>';
-      }).join("");
-      const observations = (s.observations || []).length
-        ? '<ul class="plain">' + s.observations.map(function (o) { return '<li>' + escapeHtml(o) + '</li>'; }).join("") + '</ul>'
-        : '';
-      return '<div class="subject-card">' +
-        '<div class="subject-title">' + escapeHtml(s.label || s.subject_id) +
-        '<span class="subject-id">' + escapeHtml(s.subject_id) + '</span>' +
-        '<span class="badge-outline">age: ' + escapeHtml(s.age || "unknown") + '</span>' +
-        '</div>' +
-        (symptomRows || '<span class="empty">No symptoms recorded.</span>') +
-        observations +
-        '</div>';
-    }).join("");
-  }
-
-  function renderAnomalies(anomalies) {
-    const el = document.getElementById("panelAnomalies");
-    if (!anomalies || anomalies.length === 0) {
-      el.innerHTML = '<span class="empty">No anomalies detected.</span>';
-      return;
-    }
-    el.innerHTML = anomalies.map(function (a) {
-      return '<div class="anomaly ' + escapeHtml(a.type) + '">' +
-        '<span class="anomaly-type">' + escapeHtml(a.type) + (a.subject_id ? ' · ' + escapeHtml(a.subject_id) : '') + '</span>' +
-        escapeHtml(a.description) +
-        '</div>';
-    }).join("");
-  }
-
-  function renderList(elId, items, emptyText) {
-    const el = document.getElementById(elId);
-    if (!items || items.length === 0) {
-      el.innerHTML = '<span class="empty">' + emptyText + '</span>';
-      return;
-    }
-    el.innerHTML = '<ul class="plain">' + items.map(function (i) { return '<li>' + escapeHtml(i) + '</li>'; }).join("") + '</ul>';
-  }
-
-  function renderHistory(history) {
-    const el = document.getElementById("panelHistory");
-    if (!history || history.length === 0) {
-      el.innerHTML = '<span class="empty">No turns yet.</span>';
-      return;
-    }
-    el.innerHTML = history.map(function (turn, idx) {
-      const r = turn.response;
-      return '<details class="turn"' + (idx === history.length - 1 ? ' open' : '') + '>' +
-        '<summary>Turn ' + (idx + 1) + ' — ' + escapeHtml(truncate(turn.user_message, 60)) + '</summary>' +
-        '<div class="turn-body">' + escapeHtml(r.context_summary || "(no summary)") + '</div>' +
-        '</details>';
-    }).join("");
-  }
-
   function truncate(str, n) {
     if (!str) return "";
     return str.length > n ? str.slice(0, n) + "…" : str;
   }
 
-  function renderResponse(response) {
-    document.getElementById("panelUserMessage").textContent = messageInput.dataset.lastSent || "";
-
-    const badge = document.getElementById("riskBadge");
-    badge.textContent = response.risk.level;
-    badge.className = "risk-badge risk-" + response.risk.level;
-    document.getElementById("panelRiskReason").innerHTML = response.risk.reason
-      ? escapeHtml(response.risk.reason)
-      : '<span class="empty">No reason provided.</span>';
-
-    renderSubjects(response.subjects);
-    renderAnomalies(response.anomalies);
-    renderList("panelMissing", response.missing_information, "Nothing flagged as missing.");
-    renderList("panelUncertain", response.uncertain_information, "Nothing flagged as uncertain.");
-
-    document.getElementById("panelNextQuestion").textContent = response.next_question || "(none)";
+  // ---- Suggestions ----
+  function renderSuggestions() {
+    suggestChips.innerHTML = SUGGESTIONS.map(function (s, i) {
+      return '<button type="button" class="suggest-chip" data-idx="' + i + '">' + escapeHtml(s) + '</button>';
+    }).join("");
+    Array.from(suggestChips.querySelectorAll(".suggest-chip")).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        messageInput.value = SUGGESTIONS[Number(btn.dataset.idx)];
+        composer.requestSubmit();
+      });
+    });
   }
 
+  // ---- Transcript ----
+  function addUserBubble(text) {
+    const row = document.createElement("div");
+    row.className = "msg-row user";
+    row.innerHTML = '<div class="msg-col"><div class="bubble-user"></div><span class="msg-stamp">You · now</span></div>';
+    row.querySelector(".bubble-user").textContent = text;
+    transcript.appendChild(row);
+    transcript.scrollIntoView({ block: "end" });
+  }
+
+  function addAiBubble(text) {
+    const row = document.createElement("div");
+    row.className = "msg-row ai";
+    row.innerHTML = '<div class="msg-col"><div class="bubble-ai"><span class="tag">FOLLOW-UP</span></div><span class="msg-stamp">MedX · now</span></div>';
+    row.querySelector(".bubble-ai").appendChild(document.createTextNode(text || "(no follow-up question)"));
+    transcript.appendChild(row);
+    transcript.scrollIntoView({ block: "end" });
+  }
+
+  function addErrorBubble(text) {
+    const row = document.createElement("div");
+    row.className = "msg-row ai";
+    row.innerHTML = '<div class="msg-col"><div class="bubble-error"></div></div>';
+    row.querySelector(".bubble-error").textContent = text;
+    transcript.appendChild(row);
+    transcript.scrollIntoView({ block: "end" });
+  }
+
+  // ---- Risk banner ----
+  function renderRisk(risk) {
+    const banner = el("riskBanner");
+    const showBanner = risk && (risk.level === "urgent" || risk.level === "critical");
+    if (!showBanner) {
+      banner.innerHTML = "";
+      return;
+    }
+    const action = risk.level === "critical"
+      ? "This may be a medical emergency. Seek emergency care immediately."
+      : "This needs prompt medical attention. Seek urgent care.";
+    banner.innerHTML =
+      '<div class="risk-banner">' +
+        '<div class="risk-dot">!</div>' +
+        '<div style="display:flex;flex-direction:column;gap:3px;min-width:0">' +
+          '<div class="risk-head"><span class="risk-level">' + escapeHtml(risk.level) + '</span><span class="risk-meta">needs care now</span></div>' +
+          '<p class="risk-reason"></p>' +
+          '<p class="risk-action"></p>' +
+        '</div>' +
+      '</div>';
+    banner.querySelector(".risk-reason").textContent = risk.reason || "Red-flag symptoms detected.";
+    banner.querySelector(".risk-action").textContent = action;
+  }
+
+  // ---- Subjects / Captured details ----
+  function statusClass(status) {
+    return "status-" + (status || "unknown");
+  }
+
+  function renderSubjects(subjects) {
+    const body = el("subjectsBody");
+    const count = el("subjectCount");
+    if (!subjects || subjects.length === 0) {
+      body.innerHTML = '<span class="muted-note">Nothing captured yet.</span>';
+      count.textContent = "0 patients";
+      return;
+    }
+    count.textContent = subjects.length === 1 ? "1 patient" : subjects.length + " patients";
+    body.innerHTML = subjects.map(function (s) {
+      const symptomRows = (s.symptoms || []).map(function (sym) {
+        const details = [sym.duration, sym.severity, sym.onset]
+          .filter(function (v) { return v && v !== "unknown"; })
+          .join(" · ");
+        return '<div class="symptom-item">' +
+          '<div class="row">' +
+            '<span class="label">' + escapeHtml(sym.name) + '</span>' +
+            '<span class="status-tag ' + statusClass(sym.status) + '">' + escapeHtml(sym.status || "unknown") + '</span>' +
+          '</div>' +
+          (details ? '<span class="mono" style="font-size:11px;color:var(--text3)">' + escapeHtml(details) + '</span>' : '') +
+        '</div>';
+      }).join("") || '<span class="muted-note">No symptoms recorded.</span>';
+      const observations = (s.observations || []).length
+        ? '<div class="obs-wrap">' + s.observations.map(function (o) { return '<span class="obs-chip">' + escapeHtml(o) + '</span>'; }).join("") + '</div>'
+        : '';
+      return '<div class="subject-block">' +
+        '<div class="subject-head"><span class="name">' + escapeHtml(s.label || s.subject_id) + '</span>' +
+        '<span class="meta">' + escapeHtml(s.subject_id) + ' · age: ' + escapeHtml(s.age || "unknown") + '</span></div>' +
+        symptomRows + observations +
+      '</div>';
+    }).join("");
+  }
+
+  // ---- Anomalies / Conflicts ----
+  const ANOMALY_TITLES = {
+    contradiction: "Two answers disagree",
+    inconsistency: "Inconsistent statement",
+    correction: "Answer corrected",
+    ambiguity: "Vague answer needs clarifying"
+  };
+
+  function renderAnomalies(anomalies) {
+    const body = el("anomaliesBody");
+    const count = el("anomalyCount");
+    if (!anomalies || anomalies.length === 0) {
+      body.innerHTML = '<div class="no-anomalies"><span class="dot"></span>Nothing conflicting so far.</div>';
+      count.textContent = "none";
+      return;
+    }
+    count.textContent = anomalies.length + " found";
+    body.innerHTML = anomalies.map(function (a) {
+      return '<div class="anomaly-card">' +
+        '<span class="dot">!</span>' +
+        '<div style="display:flex;flex-direction:column;gap:4px;min-width:0">' +
+          '<span class="title">' + escapeHtml(ANOMALY_TITLES[a.type] || a.type) + '</span>' +
+          '<span class="detail"></span>' +
+          '<span class="meta">' + escapeHtml(a.type) + (a.subject_id ? " · " + escapeHtml(a.subject_id) : "") + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+    Array.from(body.querySelectorAll(".detail")).forEach(function (elDetail, i) {
+      elDetail.textContent = anomalies[i].description;
+    });
+  }
+
+  // ---- Missing / uncertain ----
+  function renderGaps(missing, uncertain, requiresClarification) {
+    const body = el("gapsBody");
+    const count = el("gapCount");
+    count.textContent = (missing || []).length + " open";
+    const chips = (missing || []).map(function (g) {
+      return '<span class="gap-chip"></span>';
+    });
+    let html = '<div class="gap-wrap">' + chips.join("") + '</div>';
+    if (requiresClarification) {
+      html += '<div class="clarify-card"><span class="dot">i</span><div style="display:flex;flex-direction:column;gap:2px">' +
+        '<span class="title">Needs clarifying</span><span class="note"></span></div></div>';
+    }
+    body.innerHTML = html;
+    const chipEls = body.querySelectorAll(".gap-chip");
+    (missing || []).forEach(function (g, i) { chipEls[i].textContent = g; });
+    if (requiresClarification) {
+      body.querySelector(".clarify-card .note").textContent =
+        (uncertain && uncertain[0]) || "One or more answers were vague or uncertain — a follow-up question has been asked.";
+    }
+  }
+
+  // ---- Timeline ----
+  const timelineLog = [];
+
+  function pushLogEntries(turnIdx, response) {
+    const entries = [];
+    (response.subjects || []).forEach(function (s) {
+      entries.push("Tracking " + (s.label || s.subject_id) + " (" + s.symptoms.length + " symptom" + (s.symptoms.length === 1 ? "" : "s") + " recorded).");
+    });
+    (response.anomalies || []).forEach(function (a) {
+      entries.push(escapeHtmlPlain(ANOMALY_TITLES[a.type] || a.type) + ": " + a.description);
+    });
+    if (entries.length === 0) entries.push("Record updated.");
+    entries.forEach(function (text) {
+      timelineLog.push({ turn: "Turn " + turnIdx, text: text });
+    });
+  }
+
+  function escapeHtmlPlain(str) { return str; }
+
+  function renderTimeline(contextSummary) {
+    el("contextSummary").textContent = contextSummary || "Nothing recorded yet. Waiting for the first message.";
+    const wrap = el("logWrap");
+    if (!timelineOpen) {
+      wrap.innerHTML = "";
+      timelineBody.style.display = "flex";
+      wrap.style.display = "none";
+      timelineToggleLabel.textContent = "SHOW (" + timelineLog.length + ")";
+      return;
+    }
+    wrap.style.display = "flex";
+    wrap.style.flexDirection = "column";
+    timelineToggleLabel.textContent = "HIDE";
+    wrap.innerHTML = timelineLog.map(function (l) {
+      return '<div class="log-item">' +
+        '<div class="log-rail"><span class="node"></span><span class="stem"></span></div>' +
+        '<div style="display:flex;flex-direction:column;gap:2px;min-width:0">' +
+          '<span class="log-turn">' + escapeHtml(l.turn) + '</span>' +
+          '<span class="log-text"></span>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+    Array.from(wrap.querySelectorAll(".log-text")).forEach(function (elText, i) {
+      elText.textContent = timelineLog[i].text;
+    });
+  }
+
+  timelineToggle.addEventListener("click", function () {
+    timelineOpen = !timelineOpen;
+    renderTimeline(el("contextSummary").textContent);
+  });
+
+  // ---- Flash animation on updated panels ----
+  function flash(panelId, rose) {
+    const node = el(panelId);
+    node.style.animation = "none";
+    // Force reflow so the animation can restart.
+    void node.offsetWidth;
+    node.style.animation = (rose ? "dcFlashRose" : "dcFlash") + " 1.3s ease-out";
+  }
+
+  // ---- Theme ----
+  themeBtn.addEventListener("click", function () {
+    dark = !dark;
+    document.body.classList.toggle("dark", dark);
+    themeBtn.textContent = dark ? "Light theme" : "Dark theme";
+  });
+
+  // ---- Reset ----
+  resetBtn.addEventListener("click", function () {
+    sessionId = "";
+    turnCount = 0;
+    timelineLog.length = 0;
+    transcript.innerHTML = "";
+    sessionHint.textContent = "(new)";
+    turnLabel.textContent = "0";
+    startCard.style.display = "flex";
+    suggestWrap.style.display = "block";
+    el("riskBanner").innerHTML = "";
+    renderSubjects([]);
+    renderAnomalies([]);
+    renderGaps([], [], false);
+    renderTimeline("");
+  });
+
+  // ---- Submit ----
   composer.addEventListener("submit", async function (evt) {
     evt.preventDefault();
     const message = messageInput.value.trim();
     if (!message) return;
 
-    messageInput.dataset.lastSent = message;
-    addBubble("user", message);
+    startCard.style.display = "none";
+    suggestWrap.style.display = "none";
+    addUserBubble(message);
     messageInput.value = "";
     sendBtn.disabled = true;
+    thinking.style.display = "flex";
+    updatingIndicator.style.display = "flex";
 
     try {
       const res = await fetch("/api/triage/turn", {
@@ -429,22 +586,35 @@
 
       if (!res.ok) {
         const errBody = await res.json().catch(function () { return {}; });
-        addBubble("error", "Triage error: " + (errBody.detail && errBody.detail.message ? errBody.detail.message : res.statusText));
+        addErrorBubble("Triage error: " + (errBody.detail && errBody.detail.message ? errBody.detail.message : res.statusText));
         return;
       }
 
       const data = await res.json();
       sessionId = data.session_id;
-      sessionIdLabel.textContent = sessionId;
+      sessionHint.textContent = truncate(sessionId, 13);
+      turnCount += 1;
+      turnLabel.textContent = String(turnCount);
 
       const response = data.turn.response;
-      addBubble("question", response.next_question || "(no follow-up question)");
-      renderResponse(response);
-      renderHistory(data.history);
+      addAiBubble(response.next_question);
+
+      renderRisk(response.risk);
+      renderSubjects(response.subjects);
+      renderAnomalies(response.anomalies);
+      renderGaps(response.missing_information, response.uncertain_information, response.requires_clarification);
+      pushLogEntries(turnCount, response);
+      renderTimeline(response.context_summary);
+
+      flash("detailsAnim", false);
+      if (response.anomalies && response.anomalies.length) flash("anomalyAnim", true);
+      flash("gapsAnim", false);
     } catch (err) {
-      addBubble("error", "Network error: " + err.message);
+      addErrorBubble("Network error: " + err.message);
     } finally {
       sendBtn.disabled = false;
+      thinking.style.display = "none";
+      updatingIndicator.style.display = "none";
       messageInput.focus();
     }
   });
@@ -455,6 +625,9 @@
       composer.requestSubmit();
     }
   });
+
+  renderSuggestions();
+  renderGaps([], [], false);
 })();
 </script>
 
