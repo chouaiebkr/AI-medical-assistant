@@ -97,6 +97,54 @@ class EmergencyDetector:
         "quemadura extensa",
     }
 
+    # Critical emergencies (English) - immediate life threat
+    CRITICAL_KEYWORDS_EN: set[str] = {
+        # Cardiac
+        "chest pain",
+        "crushing chest pain",
+        "chest tightness",
+        "heart attack",
+        "cardiac arrest",
+        # Respiratory
+        "can't breathe",
+        "cannot breathe",
+        "difficulty breathing",
+        "severe shortness of breath",
+        "gasping for air",
+        "blue lips",
+        "cyanosis",
+        # Neurological
+        "loss of consciousness",
+        "lost consciousness",
+        "passed out",
+        "unconscious",
+        "unresponsive",
+        "seizure",
+        "convulsion",
+        "sudden paralysis",
+        "can't speak",
+        "cannot speak",
+        "can't move",
+        "cannot move one side",
+        "stroke",
+        "face drooping",
+        "slurred speech",
+        # Trauma
+        "heavy bleeding",
+        "massive bleeding",
+        "severe accident",
+        "head trauma",
+        "traumatic brain injury",
+        # Other critical
+        "anaphylaxis",
+        "severe allergic reaction",
+        "shock",
+        "sepsis",
+        "poisoning",
+        "overdose",
+        "extensive burn",
+    }
+
     # Urgent conditions - require prompt attention
     URGENT_KEYWORDS: set[str] = {
         # Pain
@@ -146,21 +194,78 @@ class EmergencyDetector:
         "ambulancia",
     }
 
+    # Urgent conditions (English) - require prompt attention
+    URGENT_KEYWORDS_EN: set[str] = {
+        # Pain
+        "severe pain",
+        "intense pain",
+        "unbearable pain",
+        # Fever
+        "high fever",
+        "fever of 104",
+        "persistent fever",
+        # Gastrointestinal
+        "persistent vomiting",
+        "vomiting blood",
+        "blood in stool",
+        "severe diarrhea",
+        "dehydration",
+        # Cardiovascular
+        "palpitations",
+        "tachycardia",
+        "irregular heartbeat",
+        "very high blood pressure",
+        # Respiratory
+        "coughing blood",
+        "shortness of breath",
+        # Neurological
+        "severe headache",
+        "sudden headache",
+        "thunderclap headache",
+        "severe dizziness",
+        "sudden blurred vision",
+        # Trauma
+        "fracture",
+        "broken bone",
+        "deep wound",
+        # Obstetric
+        "vaginal bleeding",
+        "contractions",
+        "water broke",
+        # Psychiatric
+        "suicidal thoughts",
+        "want to die",
+        "hurt myself",
+        "self-harm",
+        # General
+        "urgent",
+        "emergency",
+        "call an ambulance",
+    }
+
     # Emergency categories for classification
     CATEGORY_PATTERNS = {
-        "cardiac": r"(coraz[oó]n|card[ií]ac|precordial|tor[aá]cic|pecho|infarto|angina)",
-        "respiratory": r"(respir|disne|ahog|pulm[oó]n|oxígeno|cianosis)",
-        "neurological": r"(cerebr|neurol|convuls|epilep|conscien|paral|ictus|derrame)",
-        "trauma": r"(trauma|accidente|fractura|hemorrag|sangrado|herida|quemadura)",
-        "psychiatric": r"(suicid|da[ñn]o|morir|matar)",
-        "obstetric": r"(embaraz|parto|contracci|sangrado vaginal)",
-        "general": r"(urgent|emergenc|911|ambulancia)",
+        "cardiac": r"(coraz[oó]n|card[ií]ac|precordial|tor[aá]cic|pecho|infarto|angina"
+        r"|chest pain|heart attack|cardiac arrest|palpitations|tachycardia)",
+        "respiratory": r"(respir|disne|ahog|pulm[oó]n|oxígeno|cianosis"
+        r"|breath|cyanosis|blue lips|coughing blood)",
+        "neurological": r"(cerebr|neurol|convuls|epilep|conscien|paral|ictus|derrame"
+        r"|seizure|stroke|unconscious|unresponsive|paralysis|slurred speech)",
+        "trauma": r"(trauma|accidente|fractura|hemorrag|sangrado|herida|quemadura"
+        r"|fracture|bleeding|wound|burn|accident)",
+        "psychiatric": r"(suicid|da[ñn]o|morir|matar|suicidal|self-harm|want to die)",
+        "obstetric": r"(embaraz|parto|contracci|sangrado vaginal|contractions|water broke)",
+        "general": r"(urgent|emergenc|911|ambulancia|ambulance)",
     }
 
     def __init__(self) -> None:
         """Initialize the detector with compiled patterns."""
-        self._critical_pattern = self._build_pattern(self.CRITICAL_KEYWORDS)
-        self._urgent_pattern = self._build_pattern(self.URGENT_KEYWORDS)
+        self._critical_pattern = self._build_pattern(
+            self.CRITICAL_KEYWORDS | self.CRITICAL_KEYWORDS_EN
+        )
+        self._urgent_pattern = self._build_pattern(
+            self.URGENT_KEYWORDS | self.URGENT_KEYWORDS_EN
+        )
         self._category_patterns = {
             cat: re.compile(pattern, re.IGNORECASE)
             for cat, pattern in self.CATEGORY_PATTERNS.items()

@@ -113,6 +113,22 @@ from medex.agent.state import (
     create_state_manager,
     get_state_manager,
 )
+from medex.agent.triage_controller import (
+    TriageController,
+    TriageConversationState,
+    TriageTurnResult,
+    create_triage_controller,
+)
+from medex.agent.triage_schema import (
+    Anomaly,
+    AnomalyType,
+    Risk,
+    RiskLevel,
+    Subject,
+    Symptom,
+    SymptomStatus,
+    TriageResponse,
+)
 
 # =============================================================================
 # Module Exports
@@ -158,6 +174,20 @@ __all__ = [
     "ServiceMetrics",
     "create_agent_service",
     "get_agent_service",
+    # === Triage Schema ===
+    "Anomaly",
+    "AnomalyType",
+    "Risk",
+    "RiskLevel",
+    "Subject",
+    "Symptom",
+    "SymptomStatus",
+    "TriageResponse",
+    # === Triage Controller ===
+    "TriageController",
+    "TriageConversationState",
+    "TriageTurnResult",
+    "create_triage_controller",
 ]
 
 
