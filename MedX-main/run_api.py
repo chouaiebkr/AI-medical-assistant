@@ -1058,6 +1058,94 @@ async def triage_state(session_id: str):
     }
 
 
+# =============================================================================
+# Triage Endpoints (async, Celery + Kafka)
+# =============================================================================
+#
+# Additive to the synchronous /api/triage/turn above: this offloads the LLM
+# call to a Celery worker process (Redis broker/backend) instead of holding
+# the HTTP request open, and publishes Kafka events for each processed turn.
+# Requires `docker compose up redis kafka` and a running worker
+# (`celery -A medex.worker.celery_app worker`). Degrades to a 503 with a
+# clear message if Celery/Redis isn't reachable - it never blocks the
+# synchronous endpoint above.
+
+
+@app.post("/api/triage/turn/async")
+async def triage_turn_async(request: TriageTurnRequest):
+    """Enqueue one triage turn for async processing. Returns a task_id to poll."""
+    from medex.worker.tasks import _state_to_dict, process_triage_turn
+
+    session_id = request.session_id or str(uuid.uuid4())
+    state = TRIAGE_SESSIONS.get(session_id) or TriageConversationState()
+    state_dict = _state_to_dict(state)
+
+    try:
+        task = process_triage_turn.delay(session_id, request.message, state_dict)
+    except Exception as e:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "worker_unavailable",
+                "message": (
+                    "Could not enqueue task - is Redis/Celery running? "
+                    f"({e})"
+                ),
+            },
+        ) from e
+
+    return {"session_id": session_id, "task_id": task.id, "status": "queued"}
+
+
+@app.get("/api/triage/turn/status/{task_id}")
+async def triage_turn_status(task_id: str, session_id: str = ""):
+    """
+    Poll an async triage turn task.
+
+    On success, merges the resulting state back into TRIAGE_SESSIONS /
+    TRIAGE_TURN_HISTORY (keyed by session_id) so subsequent turns - sync or
+    async - continue from the latest state, and so the /triage UI's turn
+    history stays consistent regardless of which endpoint processed a turn.
+    """
+    from medex.worker.celery_app import celery_app
+    from medex.worker.tasks import _state_from_dict
+
+    async_result = celery_app.AsyncResult(task_id)
+
+    if not async_result.ready():
+        return {"task_id": task_id, "status": async_result.status, "ready": False}
+
+    task_result = async_result.result
+    if isinstance(task_result, Exception):
+        raise HTTPException(
+            status_code=502,
+            detail={"error": "task_failed", "message": str(task_result)},
+        )
+
+    if not task_result.get("ok"):
+        return {
+            "task_id": task_id,
+            "status": "FAILURE",
+            "ready": True,
+            "error": task_result.get("error"),
+        }
+
+    if session_id:
+        TRIAGE_SESSIONS[session_id] = _state_from_dict(task_result["state"])
+        turn_record = {
+            "user_message": None,  # not round-tripped through the task result
+            "response": task_result["response"],
+        }
+        TRIAGE_TURN_HISTORY.setdefault(session_id, []).append(turn_record)
+
+    return {
+        "task_id": task_id,
+        "status": "SUCCESS",
+        "ready": True,
+        "response": task_result["response"],
+    }
+
+
 @app.get("/triage")
 async def triage_demo_page():
     """Serve the standalone visible-prototype page for the Triage AI."""
