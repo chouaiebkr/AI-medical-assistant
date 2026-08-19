@@ -246,32 +246,31 @@ class TriageController:
                 state.subjects[new_subject.subject_id] = new_subject
                 continue
 
-            if new_subject.age and existing.age and new_subject.age != existing.age:
-                already_flagged = any(
-                    a.subject_id == new_subject.subject_id
-                    and a.related_field == "age"
-                    for a in response.anomalies
-                )
-                if not already_flagged:
-                    response.anomalies.append(
-                        Anomaly(
-                            type=AnomalyType.CORRECTION,
-                            description=(
-                                f"Age changed from '{existing.age}' to "
-                                f"'{new_subject.age}' without an explicit "
-                                "correction flag from the model."
-                            ),
-                            related_field="age",
-                            subject_id=new_subject.subject_id,
-                        )
-                    )
+            self._flag_unflagged_correction(
+                response,
+                subject_id=new_subject.subject_id,
+                related_field="age",
+                old_value=existing.age,
+                new_value=new_subject.age,
+            )
 
             existing.label = new_subject.label or existing.label
             existing.age = new_subject.age or existing.age
 
             symptom_index = {s.name.lower(): s for s in existing.symptoms}
             for new_symptom in new_subject.symptoms:
-                symptom_index[new_symptom.name.lower()] = new_symptom
+                key = new_symptom.name.lower()
+                old_symptom = symptom_index.get(key)
+                if old_symptom is not None:
+                    for field_name in ("duration", "severity", "onset"):
+                        self._flag_unflagged_correction(
+                            response,
+                            subject_id=new_subject.subject_id,
+                            related_field=f"symptoms.{key}.{field_name}",
+                            old_value=getattr(old_symptom, field_name),
+                            new_value=getattr(new_symptom, field_name),
+                        )
+                symptom_index[key] = new_symptom
             existing.symptoms = list(symptom_index.values())
 
             existing.observations.extend(
@@ -285,6 +284,45 @@ class TriageController:
 
         if response.context_summary:
             state.context_summary = response.context_summary
+
+    @staticmethod
+    def _flag_unflagged_correction(
+        response: TriageResponse,
+        *,
+        subject_id: str,
+        related_field: str,
+        old_value: str | None,
+        new_value: str | None,
+    ) -> None:
+        """Append a defensive correction anomaly for a changed scalar value.
+
+        Only fires when both the old and new values are known and differ,
+        and only if the model didn't already flag this exact field itself
+        (via `correction` or `contradiction`). This is the safety net for
+        directive #12 (manage corrections) in cases the model misses.
+        """
+        if not old_value or not new_value or old_value == new_value:
+            return
+
+        already_flagged = any(
+            a.subject_id == subject_id and a.related_field == related_field
+            for a in response.anomalies
+        )
+        if already_flagged:
+            return
+
+        response.anomalies.append(
+            Anomaly(
+                type=AnomalyType.CORRECTION,
+                description=(
+                    f"'{related_field}' changed from '{old_value}' to "
+                    f"'{new_value}' without an explicit correction flag "
+                    "from the model."
+                ),
+                related_field=related_field,
+                subject_id=subject_id,
+            )
+        )
 
 
 def create_triage_controller(

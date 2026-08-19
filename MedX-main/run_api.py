@@ -16,21 +16,35 @@ load_dotenv()
 # Add src to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "src"))
 
+import uuid
 from contextlib import asynccontextmanager
 from typing import Any
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 # Import MedeX services
+from medex.agent.triage_controller import (
+    TriageConversationState,
+    create_triage_controller,
+)
 from medex.main import MedeXApplication
 
 
 # Global application instance
 medex_app: MedeXApplication | None = None
+
+# Triage controller runs independently of MedeXApplication (no RAG/tools
+# needed) so it is available as soon as the module loads.
+triage_controller = create_triage_controller()
+
+# In-memory per-session triage state, keyed by session_id. Prototype scope:
+# no persistence layer, state is lost on process restart.
+TRIAGE_SESSIONS: dict[str, TriageConversationState] = {}
+TRIAGE_TURN_HISTORY: dict[str, list[dict[str, Any]]] = {}
 
 
 # =============================================================================
@@ -980,6 +994,77 @@ async def select_model(model_id: str):
         )
     # In production, this would update the router configuration
     return {"selected": model_id, "status": "active"}
+
+
+# =============================================================================
+# Triage Endpoints (Medical Triage AI state machine)
+# =============================================================================
+
+
+class TriageTurnRequest(BaseModel):
+    """Request body for a single triage conversation turn."""
+
+    session_id: str = ""
+    message: str
+
+
+@app.post("/api/triage/turn")
+async def triage_turn(request: TriageTurnRequest):
+    """
+    Process one turn of a triage conversation.
+
+    Returns the full structured TriageResponse plus the session's turn
+    history, so the visible prototype UI can render extraction results,
+    anomalies, missing/uncertain information, the next question, and the
+    evolution of context_summary across turns without a separate call.
+    """
+    session_id = request.session_id or str(uuid.uuid4())
+    state = TRIAGE_SESSIONS.get(session_id) or TriageConversationState()
+
+    result = await triage_controller.process_turn(request.message, state)
+    TRIAGE_SESSIONS[session_id] = result.state
+
+    if not result.ok:
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "error": "triage_parse_failed",
+                "message": result.parse_error,
+                "raw_content": result.raw_content,
+            },
+        )
+
+    turn_record = {
+        "user_message": request.message,
+        "response": result.response.model_dump(mode="json"),
+    }
+    TRIAGE_TURN_HISTORY.setdefault(session_id, []).append(turn_record)
+
+    return {
+        "session_id": session_id,
+        "turn": turn_record,
+        "history": TRIAGE_TURN_HISTORY[session_id],
+    }
+
+
+@app.get("/api/triage/state/{session_id}")
+async def triage_state(session_id: str):
+    """Fetch the current turn history for a triage session."""
+    if session_id not in TRIAGE_TURN_HISTORY:
+        raise HTTPException(status_code=404, detail="Unknown session_id")
+    return {
+        "session_id": session_id,
+        "history": TRIAGE_TURN_HISTORY[session_id],
+    }
+
+
+@app.get("/triage")
+async def triage_demo_page():
+    """Serve the standalone visible-prototype page for the Triage AI."""
+    html_path = os.path.join(
+        os.path.dirname(__file__), "ui", "triage_demo", "index.html"
+    )
+    return FileResponse(html_path, media_type="text/html")
 
 
 # =============================================================================

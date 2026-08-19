@@ -253,6 +253,47 @@ async def test_correction_overwrites_scalar_field_on_merge():
 
 
 @pytest.mark.asyncio
+async def test_symptom_duration_change_flagged_as_correction_when_model_misses_it():
+    """Regression: model changed fever duration 2->5 days without flagging
+    a correction anomaly itself; the merge layer must catch it defensively."""
+    first_turn = {**VALID_PAYLOAD, "subjects": [
+        {
+            "subject_id": "son", "label": None, "age": None,
+            "symptoms": [
+                {"name": "fever", "status": "confirmed", "duration": "2 days", "severity": None, "onset": None}
+            ],
+            "observations": [], "timeline": [],
+        }
+    ], "anomalies": []}
+    second_turn = {**VALID_PAYLOAD, "subjects": [
+        {
+            "subject_id": "son", "label": None, "age": None,
+            "symptoms": [
+                {"name": "fever", "status": "confirmed", "duration": "5 days", "severity": None, "onset": None}
+            ],
+            "observations": [], "timeline": [],
+        }
+    ], "anomalies": []}  # model forgets to flag the correction itself
+    stub = StubLLMService(
+        [make_llm_response(first_turn), make_llm_response(second_turn)]
+    )
+    controller = TriageController(llm_service=stub)
+
+    state = TriageConversationState()
+    result1 = await controller.process_turn("Fever for 2 days", state)
+    result2 = await controller.process_turn(
+        "Sorry, I meant 5 days, not 2", result1.state
+    )
+
+    assert result2.state.subjects["son"].symptoms[0].duration == "5 days"
+    assert any(
+        a.type == AnomalyType.CORRECTION
+        and a.related_field == "symptoms.fever.duration"
+        for a in result2.response.anomalies
+    )
+
+
+@pytest.mark.asyncio
 async def test_emergency_overlay_escalates_undertriaged_critical_message():
     payload = {**VALID_PAYLOAD, "risk": {"level": "low", "reason": None}}
     stub = StubLLMService([make_llm_response(payload)])

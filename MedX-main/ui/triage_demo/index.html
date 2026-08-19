@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MedX Triage AI — Visible Prototype</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --panel: #171d2b;
+    --panel-2: #1e2536;
+    --border: #2a3345;
+    --text: #e6e9f0;
+    --text-dim: #9aa4b8;
+    --accent: #4f8cff;
+    --ok: #3ddc97;
+    --warn: #f5b942;
+    --danger: #ef5b5b;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  header h1 { font-size: 18px; margin: 0; }
+  header .subtitle { color: var(--text-dim); font-size: 13px; }
+  header .session { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(320px, 460px) 1fr;
+    gap: 0;
+    height: calc(100vh - 57px);
+  }
+  .chat-col {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+    min-width: 0;
+  }
+  .transcript {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bubble {
+    max-width: 90%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+  }
+  .bubble.user {
+    align-self: flex-end;
+    background: var(--accent);
+    color: #fff;
+  }
+  .bubble.question {
+    align-self: flex-start;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+  }
+  .bubble.error {
+    align-self: flex-start;
+    background: rgba(239, 91, 91, 0.15);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .composer {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .composer textarea {
+    flex: 1;
+    resize: none;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    height: 52px;
+  }
+  .composer button {
+    background: var(--accent);
+    border: none;
+    color: #fff;
+    padding: 0 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .composer button:disabled { opacity: 0.5; cursor: default; }
+
+  .state-col { overflow-y: auto; padding: 16px 24px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 14px;
+  }
+  .panel-header {
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-body { padding: 12px 14px; font-size: 14px; }
+  .empty { color: var(--text-dim); font-style: italic; font-size: 13px; }
+
+  .risk-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .risk-low { background: rgba(61,220,151,0.15); color: var(--ok); }
+  .risk-moderate { background: rgba(245,185,66,0.15); color: var(--warn); }
+  .risk-urgent, .risk-critical { background: rgba(239,91,91,0.18); color: var(--danger); }
+
+  .subject-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    background: var(--panel-2);
+  }
+  .subject-card:last-child { margin-bottom: 0; }
+  .subject-title { font-weight: 600; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+  .subject-id { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+  .symptom-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    padding: 4px 0;
+    border-top: 1px solid var(--border);
+  }
+  .symptom-row:first-of-type { border-top: none; }
+  .status-tag {
+    font-size: 11px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .status-confirmed { background: rgba(61,220,151,0.15); color: var(--ok); }
+  .status-suspected { background: rgba(79,140,255,0.15); color: var(--accent); }
+  .status-uncertain { background: rgba(245,185,66,0.15); color: var(--warn); }
+  .status-unknown { background: rgba(154,164,184,0.15); color: var(--text-dim); }
+
+  ul.plain { margin: 0; padding-left: 18px; }
+  ul.plain li { margin-bottom: 4px; font-size: 13px; }
+
+  .anomaly {
+    border-left: 3px solid var(--text-dim);
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    border-radius: 0 6px 6px 0;
+    background: var(--panel-2);
+  }
+  .anomaly:last-child { margin-bottom: 0; }
+  .anomaly-type {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .anomaly.contradiction, .anomaly.inconsistency {
+    border-left-color: var(--danger);
+  }
+  .anomaly.contradiction .anomaly-type, .anomaly.inconsistency .anomaly-type {
+    color: var(--danger);
+  }
+  .anomaly.correction { border-left-color: var(--warn); }
+  .anomaly.correction .anomaly-type { color: var(--warn); }
+  .anomaly.ambiguity { border-left-color: var(--accent); }
+  .anomaly.ambiguity .anomaly-type { color: var(--accent); }
+
+  details.turn {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: var(--panel-2);
+    overflow: hidden;
+  }
+  details.turn:last-child { margin-bottom: 0; }
+  details.turn summary {
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  details.turn[open] summary { color: var(--text); border-bottom: 1px solid var(--border); }
+  details.turn .turn-body { padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+
+  .badge-outline {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MedX Triage AI</h1>
+  <span class="subtitle">Visible prototype — structured extraction, anomaly detection, uncertainty &amp; context tracking</span>
+  <span class="session">session: <span id="sessionIdLabel">(new)</span></span>
+</header>
+
+<div class="layout">
+  <div class="chat-col">
+    <div class="transcript" id="transcript"></div>
+    <form class="composer" id="composer">
+      <textarea id="messageInput" placeholder="Describe symptoms in natural language, e.g. 'My son has had a fever for 2 days and I think he also has a cough'"></textarea>
+      <button type="submit" id="sendBtn">Send</button>
+    </form>
+  </div>
+
+  <div class="state-col">
+    <div class="panel">
+      <div class="panel-header">1. Latest user message</div>
+      <div class="panel-body" id="panelUserMessage"><span class="empty">No messages yet.</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        Risk assessment
+        <span id="riskBadge" class="risk-badge risk-low">low</span>
+      </div>
+      <div class="panel-body" id="panelRiskReason"><span class="empty">No risk assessed yet.</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">2. Extracted subjects &amp; symptoms</div>
+      <div class="panel-body" id="panelSubjects"><span class="empty">No subjects extracted yet.</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">3. Anomalies (contradictions / inconsistencies / corrections / ambiguities)</div>
+      <div class="panel-body" id="panelAnomalies"><span class="empty">No anomalies detected.</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">4. Missing information</div>
+      <div class="panel-body" id="panelMissing"><span class="empty">Nothing flagged as missing.</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">5. Uncertain information</div>
+      <div class="panel-body" id="panelUncertain"><span class="empty">Nothing flagged as uncertain.</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">6. Next question</div>
+      <div class="panel-body" id="panelNextQuestion"><span class="empty">No follow-up question yet.</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">7. Context evolution</div>
+      <div class="panel-body" id="panelHistory"><span class="empty">No turns yet.</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const transcript = document.getElementById("transcript");
+  const composer = document.getElementById("composer");
+  const messageInput = document.getElementById("messageInput");
+  const sendBtn = document.getElementById("sendBtn");
+  const sessionIdLabel = document.getElementById("sessionIdLabel");
+
+  let sessionId = "";
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str == null ? "" : String(str);
+    return div.innerHTML;
+  }
+
+  function addBubble(kind, text) {
+    const div = document.createElement("div");
+    div.className = "bubble " + kind;
+    div.textContent = text;
+    transcript.appendChild(div);
+    transcript.scrollTop = transcript.scrollHeight;
+  }
+
+  function renderSubjects(subjects) {
+    const el = document.getElementById("panelSubjects");
+    if (!subjects || subjects.length === 0) {
+      el.innerHTML = '<span class="empty">No subjects extracted yet.</span>';
+      return;
+    }
+    el.innerHTML = subjects.map(function (s) {
+      const symptomRows = (s.symptoms || []).map(function (sym) {
+        const details = [sym.duration, sym.severity, sym.onset]
+          .filter(function (v) { return v && v !== "unknown"; })
+          .join(" · ");
+        return '<div class="symptom-row">' +
+          '<span>' + escapeHtml(sym.name) + (details ? ' <span class="empty">(' + escapeHtml(details) + ')</span>' : '') + '</span>' +
+          '<span class="status-tag status-' + escapeHtml(sym.status) + '">' + escapeHtml(sym.status) + '</span>' +
+          '</div>';
+      }).join("");
+      const observations = (s.observations || []).length
+        ? '<ul class="plain">' + s.observations.map(function (o) { return '<li>' + escapeHtml(o) + '</li>'; }).join("") + '</ul>'
+        : '';
+      return '<div class="subject-card">' +
+        '<div class="subject-title">' + escapeHtml(s.label || s.subject_id) +
+        '<span class="subject-id">' + escapeHtml(s.subject_id) + '</span>' +
+        '<span class="badge-outline">age: ' + escapeHtml(s.age || "unknown") + '</span>' +
+        '</div>' +
+        (symptomRows || '<span class="empty">No symptoms recorded.</span>') +
+        observations +
+        '</div>';
+    }).join("");
+  }
+
+  function renderAnomalies(anomalies) {
+    const el = document.getElementById("panelAnomalies");
+    if (!anomalies || anomalies.length === 0) {
+      el.innerHTML = '<span class="empty">No anomalies detected.</span>';
+      return;
+    }
+    el.innerHTML = anomalies.map(function (a) {
+      return '<div class="anomaly ' + escapeHtml(a.type) + '">' +
+        '<span class="anomaly-type">' + escapeHtml(a.type) + (a.subject_id ? ' · ' + escapeHtml(a.subject_id) : '') + '</span>' +
+        escapeHtml(a.description) +
+        '</div>';
+    }).join("");
+  }
+
+  function renderList(elId, items, emptyText) {
+    const el = document.getElementById(elId);
+    if (!items || items.length === 0) {
+      el.innerHTML = '<span class="empty">' + emptyText + '</span>';
+      return;
+    }
+    el.innerHTML = '<ul class="plain">' + items.map(function (i) { return '<li>' + escapeHtml(i) + '</li>'; }).join("") + '</ul>';
+  }
+
+  function renderHistory(history) {
+    const el = document.getElementById("panelHistory");
+    if (!history || history.length === 0) {
+      el.innerHTML = '<span class="empty">No turns yet.</span>';
+      return;
+    }
+    el.innerHTML = history.map(function (turn, idx) {
+      const r = turn.response;
+      return '<details class="turn"' + (idx === history.length - 1 ? ' open' : '') + '>' +
+        '<summary>Turn ' + (idx + 1) + ' — ' + escapeHtml(truncate(turn.user_message, 60)) + '</summary>' +
+        '<div class="turn-body">' + escapeHtml(r.context_summary || "(no summary)") + '</div>' +
+        '</details>';
+    }).join("");
+  }
+
+  function truncate(str, n) {
+    if (!str) return "";
+    return str.length > n ? str.slice(0, n) + "…" : str;
+  }
+
+  function renderResponse(response) {
+    document.getElementById("panelUserMessage").textContent = messageInput.dataset.lastSent || "";
+
+    const badge = document.getElementById("riskBadge");
+    badge.textContent = response.risk.level;
+    badge.className = "risk-badge risk-" + response.risk.level;
+    document.getElementById("panelRiskReason").innerHTML = response.risk.reason
+      ? escapeHtml(response.risk.reason)
+      : '<span class="empty">No reason provided.</span>';
+
+    renderSubjects(response.subjects);
+    renderAnomalies(response.anomalies);
+    renderList("panelMissing", response.missing_information, "Nothing flagged as missing.");
+    renderList("panelUncertain", response.uncertain_information, "Nothing flagged as uncertain.");
+
+    document.getElementById("panelNextQuestion").textContent = response.next_question || "(none)";
+  }
+
+  composer.addEventListener("submit", async function (evt) {
+    evt.preventDefault();
+    const message = messageInput.value.trim();
+    if (!message) return;
+
+    messageInput.dataset.lastSent = message;
+    addBubble("user", message);
+    messageInput.value = "";
+    sendBtn.disabled = true;
+
+    try {
+      const res = await fetch("/api/triage/turn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, message: message }),
+      });
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(function () { return {}; });
+        addBubble("error", "Triage error: " + (errBody.detail && errBody.detail.message ? errBody.detail.message : res.statusText));
+        return;
+      }
+
+      const data = await res.json();
+      sessionId = data.session_id;
+      sessionIdLabel.textContent = sessionId;
+
+      const response = data.turn.response;
+      addBubble("question", response.next_question || "(no follow-up question)");
+      renderResponse(response);
+      renderHistory(data.history);
+    } catch (err) {
+      addBubble("error", "Network error: " + err.message);
+    } finally {
+      sendBtn.disabled = false;
+      messageInput.focus();
+    }
+  });
+
+  messageInput.addEventListener("keydown", function (evt) {
+    if (evt.key === "Enter" && !evt.shiftKey) {
+      evt.preventDefault();
+      composer.requestSubmit();
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
