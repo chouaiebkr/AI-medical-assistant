@@ -137,7 +137,7 @@ class MedeXApplication:
         await app.startup()
 
         # Handle request
-        response = await app.query("¿Qué es la diabetes?")
+        response = await app.query("What is diabetes?")
 
         await app.shutdown()
     """
@@ -200,14 +200,15 @@ class MedeXApplication:
         try:
             # Import real services
             from medex.agent.service import AgentService, AgentServiceConfig
+            from medex.llm.prompts import Language, UserMode
             from medex.llm.service import LLMService, LLMServiceConfig
             from medex.tools.service import ToolService
 
             # Initialize LLM service
             print("[MedeX] Initializing LLM providers...")
             llm_config = LLMServiceConfig(
-                default_language="es",
-                default_user_mode="educational",
+                default_language=Language.ENGLISH,
+                default_user_mode=UserMode.EDUCATIONAL,
                 stream_by_default=False,
                 include_disclaimer=True,
                 default_temperature=0.7,
@@ -358,7 +359,7 @@ class MedeXApplication:
             response = await self._llm_service.query(
                 query=query,
                 user_mode=user_mode,
-                language=Language.SPANISH,
+                language=Language.ENGLISH,
                 history=llm_history,
                 stream=False,
                 model=model,  # Pass the model override
@@ -455,7 +456,7 @@ class MedeXApplication:
             async for sse_event in self._llm_service.query_stream_sse(
                 query=query,
                 user_mode=user_mode,
-                language=Language.SPANISH,
+                language=Language.ENGLISH,
                 model=model,  # Pass model override
                 temperature=temperature,  # Pass model-specific temperature
                 max_tokens=max_tokens,  # Pass model-specific max_tokens
@@ -533,7 +534,7 @@ def print_banner() -> None:
     ║   ██║ ╚═╝ ██║███████╗██████╔╝███████╗██╔╝ ██╗                ║
     ║   ╚═╝     ╚═╝╚══════╝╚═════╝ ╚══════╝╚═╝  ╚═╝                ║
     ║                                                               ║
-    ║   Asistente Médico Educativo con IA v2.0.0                   ║
+    ║   AI-Powered Medical Education Assistant v2.0.0               ║
     ║   $0 Cost Implementation - Free LLM Providers                 ║
     ║                                                               ║
     ╚═══════════════════════════════════════════════════════════════╝

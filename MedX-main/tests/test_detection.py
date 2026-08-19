@@ -78,7 +78,7 @@ class TestEmergencyDetector:
 
     def test_detects_critical_chest_pain(self) -> None:
         """Test detection of critical chest pain."""
-        query = "Tengo dolor precordial muy intenso"
+        query = "I have very intense chest pain"
         result = self.detector.detect(query)
 
         assert result.is_emergency is True
@@ -87,7 +87,7 @@ class TestEmergencyDetector:
 
     def test_detects_critical_respiratory(self) -> None:
         """Test detection of critical respiratory distress."""
-        query = "No puede respirar, tiene dificultad respiratoria severa"
+        query = "He can't breathe, he has severe difficulty breathing"
         result = self.detector.detect(query)
 
         assert result.is_emergency is True
@@ -96,7 +96,7 @@ class TestEmergencyDetector:
 
     def test_detects_critical_loss_of_consciousness(self) -> None:
         """Test detection of loss of consciousness."""
-        query = "Mi padre perdió la conciencia de repente"
+        query = "My father suddenly lost consciousness"
         result = self.detector.detect(query)
 
         assert result.is_emergency is True
@@ -104,7 +104,7 @@ class TestEmergencyDetector:
 
     def test_detects_urgent_high_fever(self) -> None:
         """Test detection of urgent conditions."""
-        query = "Mi hijo tiene fiebre alta de 40 grados"
+        query = "My son has a high fever of 104 degrees"
         result = self.detector.detect(query)
 
         assert result.is_emergency is True
@@ -112,7 +112,7 @@ class TestEmergencyDetector:
 
     def test_no_emergency_routine_query(self) -> None:
         """Test that routine queries are not flagged."""
-        query = "¿Cuáles son los síntomas de la gripe?"
+        query = "What are the symptoms of the flu?"
         result = self.detector.detect(query)
 
         assert result.is_emergency is False
@@ -121,23 +121,23 @@ class TestEmergencyDetector:
 
     def test_is_emergency_convenience_method(self) -> None:
         """Test the is_emergency convenience method."""
-        emergency_query = "Dolor torácico con sudoración"
-        routine_query = "Tengo un resfriado"
+        emergency_query = "Chest pain with sweating"
+        routine_query = "I have a cold"
 
         assert self.detector.is_emergency(emergency_query) is True
         assert self.detector.is_emergency(routine_query) is False
 
     def test_is_critical_convenience_method(self) -> None:
         """Test the is_critical convenience method."""
-        critical_query = "Convulsiones y pérdida de conciencia"
-        urgent_query = "Dolor intenso en el abdomen"
+        critical_query = "Seizure and loss of consciousness"
+        urgent_query = "Severe pain in the abdomen"
 
         assert self.detector.is_critical(critical_query) is True
         assert self.detector.is_critical(urgent_query) is False
 
     def test_psychiatric_emergency(self) -> None:
         """Test detection of psychiatric emergencies."""
-        query = "Tengo pensamientos suicidas"
+        query = "I have suicidal thoughts"
         result = self.detector.detect(query)
 
         assert result.is_emergency is True

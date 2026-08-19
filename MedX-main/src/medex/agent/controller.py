@@ -103,10 +103,6 @@ class IntentAnalyzer:
         "seizure",
         "overdose",
         "suicide",
-        "emergencia",
-        "urgente",
-        "dolor de pecho",
-        "infarto",
     }
 
     MEDICATION_KEYWORDS = {
@@ -119,10 +115,6 @@ class IntentAnalyzer:
         "interaction",
         "pill",
         "tablet",
-        "medicamento",
-        "medicina",
-        "dosis",
-        "pastilla",
     }
 
     DIAGNOSTIC_KEYWORDS = {
@@ -135,10 +127,6 @@ class IntentAnalyzer:
         "swelling",
         "fever",
         "cough",
-        "síntomas",
-        "diagnóstico",
-        "dolor",
-        "fiebre",
     }
 
     TREATMENT_KEYWORDS = {
@@ -149,9 +137,6 @@ class IntentAnalyzer:
         "what to do for",
         "management",
         "care for",
-        "tratamiento",
-        "cómo tratar",
-        "terapia",
     }
 
     LAB_KEYWORDS = {
@@ -163,10 +148,6 @@ class IntentAnalyzer:
         "hemoglobin",
         "cholesterol",
         "creatinine",
-        "resultado",
-        "análisis",
-        "glucosa",
-        "hemoglobina",
     }
 
     def analyze(self, query: str, history: list[dict] | None = None) -> UserIntent:
@@ -234,7 +215,7 @@ class IntentAnalyzer:
         if intent_type == IntentType.EMERGENCY:
             return UrgencyLevel.CRITICAL
 
-        urgent_words = {"urgent", "asap", "immediately", "right now", "urgente"}
+        urgent_words = {"urgent", "asap", "immediately", "right now"}
         if any(w in query for w in urgent_words):
             return UrgencyLevel.HIGH
 
@@ -258,12 +239,6 @@ class IntentAnalyzer:
             "fatigue",
             "swelling",
             "rash",
-            "dolor",
-            "fiebre",
-            "tos",
-            "náusea",
-            "mareo",
-            "fatiga",
         ]
         return [s for s in symptom_patterns if s in query]
 
@@ -316,11 +291,6 @@ class IntentAnalyzer:
             "heart",
             "lung",
             "liver",
-            "cabeza",
-            "pecho",
-            "estómago",
-            "espalda",
-            "brazo",
         ]
         return [b for b in body_parts if b in query]
 
@@ -369,11 +339,7 @@ class IntentAnalyzer:
         return min(confidence, 1.0)
 
     def _detect_language(self, query: str) -> str:
-        """Detect query language."""
-        spanish_words = {"el", "la", "de", "que", "es", "para", "con", "por"}
-        words = set(query.lower().split())
-        if len(words.intersection(spanish_words)) >= 2:
-            return "es"
+        """Detect query language. This product is English-only."""
         return "en"
 
 
@@ -523,16 +489,6 @@ class ResponseGenerator:
 
     def _get_disclaimer(self, context: AgentContext) -> str:
         """Get appropriate disclaimer."""
-        lang = context.intent.language if context.intent else "en"
-
-        if lang == "es":
-            return (
-                "---\n"
-                "⚕️ *Esta información es solo educativa y no reemplaza "
-                "la consulta médica profesional. Siempre consulte con un "
-                "profesional de salud calificado.*"
-            )
-
         return (
             "---\n"
             "⚕️ *This information is for educational purposes only and "

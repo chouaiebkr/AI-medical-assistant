@@ -34,96 +34,96 @@ logger = logging.getLogger(__name__)
 
 # Pediatric dosing reference (mg/kg/day unless specified)
 PEDIATRIC_DOSES: dict[str, dict[str, Any]] = {
-    "amoxicilina": {
-        "standard": {"dose": 25, "max_daily": 3000, "frequency": "c/8h"},
-        "high_dose": {"dose": 80, "max_daily": 3000, "frequency": "c/8h"},
-        "indication": "Infecciones respiratorias, OMA",
-        "notes": "Dosis alta para OMA o sospecha de resistencia",
+    "amoxicillin": {
+        "standard": {"dose": 25, "max_daily": 3000, "frequency": "q8h"},
+        "high_dose": {"dose": 80, "max_daily": 3000, "frequency": "q8h"},
+        "indication": "Respiratory infections, acute otitis media",
+        "notes": "High dose for AOM or suspected resistance",
     },
-    "ibuprofeno": {
-        "standard": {"dose": 10, "max_daily": 40, "frequency": "c/6-8h"},
-        "indication": "Fiebre, dolor, inflamación",
-        "notes": "No usar en <6 meses. Máximo 40 mg/kg/día",
+    "ibuprofen": {
+        "standard": {"dose": 10, "max_daily": 40, "frequency": "q6-8h"},
+        "indication": "Fever, pain, inflammation",
+        "notes": "Do not use under 6 months. Maximum 40 mg/kg/day",
         "max_single_dose": 400,
     },
-    "paracetamol": {
-        "standard": {"dose": 15, "max_daily": 75, "frequency": "c/6h"},
-        "indication": "Fiebre, dolor leve-moderado",
-        "notes": "Máximo 75 mg/kg/día o 4g/día",
+    "acetaminophen": {
+        "standard": {"dose": 15, "max_daily": 75, "frequency": "q6h"},
+        "indication": "Fever, mild-moderate pain",
+        "notes": "Maximum 75 mg/kg/day or 4g/day",
         "max_single_dose": 1000,
     },
-    "azitromicina": {
-        "standard": {"dose": 10, "max_daily": 500, "frequency": "c/24h"},
-        "indication": "Infecciones respiratorias atípicas",
-        "notes": "Día 1: 10mg/kg, días 2-5: 5mg/kg",
-        "duration": "5 días",
+    "azithromycin": {
+        "standard": {"dose": 10, "max_daily": 500, "frequency": "q24h"},
+        "indication": "Atypical respiratory infections",
+        "notes": "Day 1: 10mg/kg, days 2-5: 5mg/kg",
+        "duration": "5 days",
     },
-    "amoxicilina_clavulanico": {
-        "standard": {"dose": 40, "max_daily": 3000, "frequency": "c/8h"},
-        "high_dose": {"dose": 80, "max_daily": 3000, "frequency": "c/8h"},
-        "indication": "Infecciones con sospecha de betalactamasas",
-        "notes": "Dosis basada en componente amoxicilina",
+    "amoxicillin_clavulanate": {
+        "standard": {"dose": 40, "max_daily": 3000, "frequency": "q8h"},
+        "high_dose": {"dose": 80, "max_daily": 3000, "frequency": "q8h"},
+        "indication": "Infections with suspected beta-lactamase production",
+        "notes": "Dose based on the amoxicillin component",
     },
-    "cefalexina": {
-        "standard": {"dose": 25, "max_daily": 4000, "frequency": "c/6h"},
-        "indication": "Infecciones piel, tejidos blandos",
-        "notes": "Puede aumentar a 50-100 mg/kg/día en infecciones severas",
+    "cephalexin": {
+        "standard": {"dose": 25, "max_daily": 4000, "frequency": "q6h"},
+        "indication": "Skin and soft tissue infections",
+        "notes": "May increase to 50-100 mg/kg/day in severe infections",
     },
-    "prednisolona": {
-        "standard": {"dose": 1, "max_daily": 60, "frequency": "c/24h"},
-        "high_dose": {"dose": 2, "max_daily": 60, "frequency": "c/24h"},
-        "indication": "Asma aguda, crup, reacciones alérgicas",
-        "notes": "Ciclos cortos 3-5 días no requieren descenso gradual",
+    "prednisolone": {
+        "standard": {"dose": 1, "max_daily": 60, "frequency": "q24h"},
+        "high_dose": {"dose": 2, "max_daily": 60, "frequency": "q24h"},
+        "indication": "Acute asthma, croup, allergic reactions",
+        "notes": "Short 3-5 day courses do not require a taper",
     },
-    "salbutamol_nebulizado": {
-        "standard": {"dose": 0.15, "max_daily": 5, "frequency": "c/20min x3"},
-        "indication": "Crisis asmática",
-        "notes": "Dosis en mg/kg. Nebulizar con 3ml SSF. Máximo 5mg/dosis",
-        "unit": "mg/dosis",
+    "nebulized_albuterol": {
+        "standard": {"dose": 0.15, "max_daily": 5, "frequency": "q20min x3"},
+        "indication": "Acute asthma exacerbation",
+        "notes": "Dose in mg/kg. Nebulize with 3ml normal saline. Maximum 5mg/dose",
+        "unit": "mg/dose",
     },
 }
 
 # Renal adjustment factors
 RENAL_ADJUSTMENTS: dict[str, dict[str, Any]] = {
-    "metformina": {
-        "normal": {"tfg_min": 60, "adjustment": "Dosis completa"},
+    "metformin": {
+        "normal": {"gfr_min": 60, "adjustment": "Full dose"},
         "mild": {
-            "tfg_min": 45,
-            "tfg_max": 60,
-            "adjustment": "Reducir a 50%, monitorizar",
+            "gfr_min": 45,
+            "gfr_max": 60,
+            "adjustment": "Reduce to 50%, monitor",
         },
-        "moderate": {"tfg_min": 30, "tfg_max": 45, "adjustment": "Contraindicada"},
-        "severe": {"tfg_min": 0, "tfg_max": 30, "adjustment": "Contraindicada"},
+        "moderate": {"gfr_min": 30, "gfr_max": 45, "adjustment": "Contraindicated"},
+        "severe": {"gfr_min": 0, "gfr_max": 30, "adjustment": "Contraindicated"},
     },
-    "gabapentina": {
-        "normal": {"tfg_min": 60, "adjustment": "300-1200 mg c/8h"},
-        "mild": {"tfg_min": 30, "tfg_max": 60, "adjustment": "200-700 mg c/12h"},
-        "moderate": {"tfg_min": 15, "tfg_max": 30, "adjustment": "200-700 mg c/24h"},
-        "severe": {"tfg_min": 0, "tfg_max": 15, "adjustment": "100-300 mg c/24h"},
+    "gabapentin": {
+        "normal": {"gfr_min": 60, "adjustment": "300-1200 mg q8h"},
+        "mild": {"gfr_min": 30, "gfr_max": 60, "adjustment": "200-700 mg q12h"},
+        "moderate": {"gfr_min": 15, "gfr_max": 30, "adjustment": "200-700 mg q24h"},
+        "severe": {"gfr_min": 0, "gfr_max": 15, "adjustment": "100-300 mg q24h"},
     },
-    "ciprofloxacino": {
-        "normal": {"tfg_min": 30, "adjustment": "Dosis completa"},
-        "moderate": {"tfg_min": 0, "tfg_max": 30, "adjustment": "Reducir 50%"},
+    "ciprofloxacin": {
+        "normal": {"gfr_min": 30, "adjustment": "Full dose"},
+        "moderate": {"gfr_min": 0, "gfr_max": 30, "adjustment": "Reduce by 50%"},
     },
-    "vancomicina": {
-        "normal": {"tfg_min": 90, "adjustment": "15-20 mg/kg c/8-12h"},
-        "mild": {"tfg_min": 50, "tfg_max": 90, "adjustment": "15-20 mg/kg c/12-24h"},
+    "vancomycin": {
+        "normal": {"gfr_min": 90, "adjustment": "15-20 mg/kg q8-12h"},
+        "mild": {"gfr_min": 50, "gfr_max": 90, "adjustment": "15-20 mg/kg q12-24h"},
         "moderate": {
-            "tfg_min": 20,
-            "tfg_max": 50,
-            "adjustment": "15-20 mg/kg c/24-48h",
+            "gfr_min": 20,
+            "gfr_max": 50,
+            "adjustment": "15-20 mg/kg q24-48h",
         },
         "severe": {
-            "tfg_min": 0,
-            "tfg_max": 20,
-            "adjustment": "Dosis de carga, luego según niveles",
+            "gfr_min": 0,
+            "gfr_max": 20,
+            "adjustment": "Loading dose, then per levels",
         },
-        "notes": "Ajustar según niveles valle (15-20 mcg/mL)",
+        "notes": "Adjust based on trough levels (15-20 mcg/mL)",
     },
-    "enoxaparina": {
-        "normal": {"tfg_min": 30, "adjustment": "Dosis completa"},
-        "severe": {"tfg_min": 0, "tfg_max": 30, "adjustment": "Reducir 50% o usar HNF"},
-        "notes": "Monitorizar anti-Xa en IRC",
+    "enoxaparin": {
+        "normal": {"gfr_min": 30, "adjustment": "Full dose"},
+        "severe": {"gfr_min": 0, "gfr_max": 30, "adjustment": "Reduce 50% or use UFH"},
+        "notes": "Monitor anti-Xa in chronic kidney disease",
     },
 }
 
@@ -135,33 +135,33 @@ RENAL_ADJUSTMENTS: dict[str, dict[str, Any]] = {
 
 @tool(
     name="calculate_pediatric_dose",
-    description="Calcula la dosis pediátrica de un medicamento basándose en el peso "
-    "del paciente. Proporciona dosis por toma y frecuencia de administración.",
+    description="Calculates a medication's pediatric dose based on patient "
+    "weight. Provides dose per administration and dosing frequency.",
     category=ToolCategory.DOSAGE,
     parameters=[
         ToolParameter(
             name="drug_name",
             type=ParameterType.STRING,
-            description="Nombre del medicamento",
+            description="Medication name",
             min_length=2,
         ),
         ToolParameter(
             name="weight_kg",
             type=ParameterType.NUMBER,
-            description="Peso del paciente en kilogramos",
+            description="Patient weight in kilograms",
             minimum=0.5,
             maximum=150,
         ),
         ToolParameter(
             name="dose_type",
             type=ParameterType.STRING,
-            description="Tipo de dosificación",
+            description="Dosing type",
             required=False,
             enum=["standard", "high_dose"],
             default="standard",
         ),
     ],
-    tags=["pediatría", "dosificación", "cálculo"],
+    tags=["pediatrics", "dosing", "calculation"],
 )
 async def calculate_pediatric_dose(
     drug_name: str,
@@ -188,7 +188,7 @@ async def calculate_pediatric_dose(
         return {
             "found": False,
             "drug_name": drug_name,
-            "message": f"No se encontró información de dosificación para '{drug_name}'",
+            "message": f"No dosing information found for '{drug_name}'",
             "available_drugs": list(PEDIATRIC_DOSES.keys()),
         }
 
@@ -198,12 +198,12 @@ async def calculate_pediatric_dose(
         return {
             "found": False,
             "drug_name": drug_name,
-            "message": f"Tipo de dosis '{dose_type}' no disponible para {drug_name}",
+            "message": f"Dose type '{dose_type}' not available for {drug_name}",
         }
 
     dose_per_kg = dose_params["dose"]
     max_daily = dose_params.get("max_daily", float("inf"))
-    frequency = dose_params.get("frequency", "c/8h")
+    frequency = dose_params.get("frequency", "q8h")
 
     # Calculate doses
     daily_dose = dose_per_kg * weight_kg
@@ -238,21 +238,21 @@ async def calculate_pediatric_dose(
             "max_daily_mg": max_daily,
             "max_single_dose_mg": max_single,
         },
-        "disclaimer": "⚠️ Dosis de referencia. Verificar con fuentes oficiales "
-        "y ajustar según condición clínica del paciente.",
+        "disclaimer": "Reference dose. Verify with official sources "
+        "and adjust based on the patient's clinical condition.",
     }
 
 
 def _parse_frequency(frequency: str) -> int:
     """Parse frequency string to doses per day."""
     freq_map = {
-        "c/4h": 6,
-        "c/6h": 4,
-        "c/8h": 3,
-        "c/12h": 2,
-        "c/24h": 1,
-        "c/6-8h": 3,  # Conservative estimate
-        "c/20min x3": 3,  # Special case for acute nebulization
+        "q4h": 6,
+        "q6h": 4,
+        "q8h": 3,
+        "q12h": 2,
+        "q24h": 1,
+        "q6-8h": 3,  # Conservative estimate
+        "q20min x3": 3,  # Special case for acute nebulization
     }
     return freq_map.get(frequency, 3)
 
@@ -264,25 +264,25 @@ def _parse_frequency(frequency: str) -> int:
 
 @tool(
     name="adjust_dose_renal",
-    description="Proporciona ajuste de dosis de medicamentos según función renal "
-    "(TFG). Incluye recomendaciones específicas para insuficiencia renal.",
+    description="Provides medication dose adjustment based on renal function "
+    "(GFR). Includes specific recommendations for renal impairment.",
     category=ToolCategory.DOSAGE,
     parameters=[
         ToolParameter(
             name="drug_name",
             type=ParameterType.STRING,
-            description="Nombre del medicamento",
+            description="Medication name",
             min_length=2,
         ),
         ToolParameter(
             name="gfr",
             type=ParameterType.NUMBER,
-            description="Tasa de filtración glomerular (TFG/GFR) en mL/min/1.73m²",
+            description="Glomerular filtration rate (GFR) in mL/min/1.73m2",
             minimum=0,
             maximum=200,
         ),
     ],
-    tags=["nefrología", "ajuste", "insuficiencia renal"],
+    tags=["nephrology", "adjustment", "renal impairment"],
 )
 async def adjust_dose_renal(
     drug_name: str,
@@ -293,7 +293,7 @@ async def adjust_dose_renal(
 
     Args:
         drug_name: Name of the medication
-        gfr: Glomerular filtration rate in mL/min/1.73m²
+        gfr: Glomerular filtration rate in mL/min/1.73m2
 
     Returns:
         Dict with adjustment recommendations
@@ -306,9 +306,9 @@ async def adjust_dose_renal(
             "found": False,
             "drug_name": drug_name,
             "gfr": gfr,
-            "message": f"No se encontró información de ajuste renal para '{drug_name}'",
+            "message": f"No renal adjustment information found for '{drug_name}'",
             "available_drugs": list(RENAL_ADJUSTMENTS.keys()),
-            "recommendation": "Consultar literatura farmacológica o farmacéutico clínico",
+            "recommendation": "Consult pharmacology literature or a clinical pharmacist",
         }
 
     # Find applicable adjustment level
@@ -319,10 +319,10 @@ async def adjust_dose_renal(
         if stage in ("notes",):
             continue
 
-        tfg_min = params.get("tfg_min", 0)
-        tfg_max = params.get("tfg_max", float("inf"))
+        gfr_min = params.get("gfr_min", 0)
+        gfr_max = params.get("gfr_max", float("inf"))
 
-        if tfg_min <= gfr < tfg_max or (tfg_max == float("inf") and gfr >= tfg_min):
+        if gfr_min <= gfr < gfr_max or (gfr_max == float("inf") and gfr >= gfr_min):
             applicable_adjustment = params["adjustment"]
             renal_stage = stage
             break
@@ -333,27 +333,27 @@ async def adjust_dose_renal(
         "gfr": gfr,
         "gfr_category": _categorize_gfr(gfr),
         "renal_stage": renal_stage,
-        "adjustment": applicable_adjustment or "No se encontró ajuste específico",
+        "adjustment": applicable_adjustment or "No specific adjustment found",
         "notes": adjustments.get("notes"),
-        "disclaimer": "⚠️ Ajustes de referencia. Individualizar según respuesta "
-        "clínica y niveles séricos cuando estén disponibles.",
+        "disclaimer": "Reference adjustments. Individualize based on clinical "
+        "response and serum levels when available.",
     }
 
 
 def _categorize_gfr(gfr: float) -> str:
     """Categorize GFR according to KDIGO stages."""
     if gfr >= 90:
-        return "G1 - Normal o alto (≥90)"
+        return "G1 - Normal or high (>=90)"
     elif gfr >= 60:
-        return "G2 - Levemente disminuido (60-89)"
+        return "G2 - Mildly decreased (60-89)"
     elif gfr >= 45:
-        return "G3a - Leve a moderadamente disminuido (45-59)"
+        return "G3a - Mildly to moderately decreased (45-59)"
     elif gfr >= 30:
-        return "G3b - Moderada a severamente disminuido (30-44)"
+        return "G3b - Moderately to severely decreased (30-44)"
     elif gfr >= 15:
-        return "G4 - Severamente disminuido (15-29)"
+        return "G4 - Severely decreased (15-29)"
     else:
-        return "G5 - Falla renal (<15)"
+        return "G5 - Kidney failure (<15)"
 
 
 # =============================================================================
@@ -363,26 +363,26 @@ def _categorize_gfr(gfr: float) -> str:
 
 @tool(
     name="calculate_bsa",
-    description="Calcula el área de superficie corporal (ASC/BSA) usando las fórmulas "
-    "de Mosteller y DuBois. Útil para dosificación de quimioterapia.",
+    description="Calculates body surface area (BSA) using the Mosteller and "
+    "DuBois formulas. Useful for chemotherapy dosing.",
     category=ToolCategory.DOSAGE,
     parameters=[
         ToolParameter(
             name="weight_kg",
             type=ParameterType.NUMBER,
-            description="Peso en kilogramos",
+            description="Weight in kilograms",
             minimum=0.5,
             maximum=300,
         ),
         ToolParameter(
             name="height_cm",
             type=ParameterType.NUMBER,
-            description="Altura en centímetros",
+            description="Height in centimeters",
             minimum=30,
             maximum=250,
         ),
     ],
-    tags=["oncología", "superficie corporal", "quimioterapia"],
+    tags=["oncology", "body surface area", "chemotherapy"],
 )
 async def calculate_bsa(
     weight_kg: float,
@@ -425,29 +425,29 @@ async def calculate_bsa(
         "bmi": round(bmi, 1),
         "bmi_category": _categorize_bmi(bmi),
         "notes": {
-            "mosteller": "Fórmula más utilizada en oncología",
-            "dubois": "Fórmula clásica para adultos",
-            "haycock": "Preferida en pediatría",
+            "mosteller": "Most widely used formula in oncology",
+            "dubois": "Classic formula for adults",
+            "haycock": "Preferred in pediatrics",
         },
-        "disclaimer": "Usar BSA para cálculo de dosis de quimioterapia "
-        "y otros medicamentos que requieran dosificación por superficie.",
+        "disclaimer": "Use BSA to calculate chemotherapy doses "
+        "and other medications requiring body-surface-based dosing.",
     }
 
 
 def _categorize_bmi(bmi: float) -> str:
     """Categorize BMI according to WHO classification."""
     if bmi < 18.5:
-        return "Bajo peso (<18.5)"
+        return "Underweight (<18.5)"
     elif bmi < 25:
         return "Normal (18.5-24.9)"
     elif bmi < 30:
-        return "Sobrepeso (25-29.9)"
+        return "Overweight (25-29.9)"
     elif bmi < 35:
-        return "Obesidad grado I (30-34.9)"
+        return "Obesity class I (30-34.9)"
     elif bmi < 40:
-        return "Obesidad grado II (35-39.9)"
+        return "Obesity class II (35-39.9)"
     else:
-        return "Obesidad grado III (≥40)"
+        return "Obesity class III (>=40)"
 
 
 # =============================================================================
@@ -457,38 +457,38 @@ def _categorize_bmi(bmi: float) -> str:
 
 @tool(
     name="calculate_creatinine_clearance",
-    description="Calcula el aclaramiento de creatinina usando la fórmula de "
-    "Cockcroft-Gault. Esencial para ajuste de dosis en insuficiencia renal.",
+    description="Calculates creatinine clearance using the Cockcroft-Gault "
+    "formula. Essential for dose adjustment in renal impairment.",
     category=ToolCategory.DOSAGE,
     parameters=[
         ToolParameter(
             name="age_years",
             type=ParameterType.INTEGER,
-            description="Edad en años",
+            description="Age in years",
             minimum=18,
             maximum=120,
         ),
         ToolParameter(
             name="weight_kg",
             type=ParameterType.NUMBER,
-            description="Peso en kilogramos",
+            description="Weight in kilograms",
             minimum=30,
             maximum=200,
         ),
         ToolParameter(
             name="creatinine_mg_dl",
             type=ParameterType.NUMBER,
-            description="Creatinina sérica en mg/dL",
+            description="Serum creatinine in mg/dL",
             minimum=0.1,
             maximum=20,
         ),
         ToolParameter(
             name="is_female",
             type=ParameterType.BOOLEAN,
-            description="True si el paciente es mujer",
+            description="True if the patient is female",
         ),
     ],
-    tags=["nefrología", "función renal", "aclaramiento"],
+    tags=["nephrology", "renal function", "clearance"],
 )
 async def calculate_creatinine_clearance(
     age_years: int,
@@ -524,34 +524,34 @@ async def calculate_creatinine_clearance(
             "age_years": age_years,
             "weight_kg": weight_kg,
             "creatinine_mg_dl": creatinine_mg_dl,
-            "sex": "Femenino" if is_female else "Masculino",
+            "sex": "Female" if is_female else "Male",
         },
         "creatinine_clearance_ml_min": round(crcl, 1),
         "gfr_category": gfr_category,
         "formula_used": "Cockcroft-Gault",
         "interpretation": _interpret_crcl(crcl),
         "notes": [
-            "Cockcroft-Gault usa peso real (no ideal)",
-            "En obesidad mórbida, considerar usar peso ajustado",
-            "En caquexia, la fórmula puede sobrestimar TFG",
-            "Para ajuste de dosis, preferir esta fórmula sobre MDRD/CKD-EPI",
+            "Cockcroft-Gault uses actual body weight (not ideal)",
+            "In morbid obesity, consider using adjusted body weight",
+            "In cachexia, the formula may overestimate GFR",
+            "For dose adjustment, prefer this formula over MDRD/CKD-EPI",
         ],
-        "disclaimer": "⚠️ Esta es una estimación. En situaciones críticas "
-        "o pacientes complejos, considerar medición directa de TFG.",
+        "disclaimer": "This is an estimate. In critical situations "
+        "or complex patients, consider direct GFR measurement.",
     }
 
 
 def _interpret_crcl(crcl: float) -> str:
     """Interpret creatinine clearance value."""
     if crcl >= 90:
-        return "Función renal normal. No requiere ajuste de dosis en la mayoría de fármacos."
+        return "Normal renal function. No dose adjustment needed for most drugs."
     elif crcl >= 60:
-        return "Disminución leve. Algunos fármacos pueden requerir ajuste menor."
+        return "Mild decrease. Some drugs may require minor adjustment."
     elif crcl >= 30:
-        return "Disminución moderada. Múltiples fármacos requieren ajuste de dosis."
+        return "Moderate decrease. Multiple drugs require dose adjustment."
     elif crcl >= 15:
         return (
-            "Disminución severa. La mayoría de fármacos requieren ajuste significativo."
+            "Severe decrease. Most drugs require significant adjustment."
         )
     else:
-        return "Falla renal. Considerar alternativas o diálisis para eliminación de fármacos."
+        return "Kidney failure. Consider alternatives or dialysis for drug clearance."

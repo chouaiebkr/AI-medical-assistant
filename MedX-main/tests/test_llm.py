@@ -59,7 +59,7 @@ def sample_message() -> Message:
     """Create a sample message."""
     return Message(
         role=MessageRole.USER,
-        content="¿Cuál es el tratamiento para la neumonía?",
+        content="What is the treatment for pneumonia?",
     )
 
 
@@ -67,15 +67,15 @@ def sample_message() -> Message:
 def sample_response() -> LLMResponse:
     """Create a sample LLM response."""
     return LLMResponse(
-        content="""## Tratamiento para Neumonía
+        content="""## Treatment for Pneumonia
 
-### Tratamiento ambulatorio
-- **Amoxicilina**: 1g cada 8 horas por 5-7 días
-- **Alternativa**: Azitromicina 500mg día 1, luego 250mg días 2-5
+### Outpatient treatment
+- **Amoxicillin**: 1g every 8 hours for 5-7 days
+- **Alternative**: Azithromycin 500mg day 1, then 250mg days 2-5
 
-### Código CIE-10: J18.9
+### ICD-10 Code: J18.9
 
-⚠️ Consulte con su médico para un diagnóstico adecuado.""",
+Consult your physician for an appropriate diagnosis.""",
         finish_reason=FinishReason.STOP,
         usage=TokenUsage(
             prompt_tokens=50,
@@ -91,45 +91,45 @@ def sample_response() -> LLMResponse:
 @pytest.fixture
 def sample_medical_report() -> str:
     """Create a sample medical report response."""
-    return """## 📋 ANÁLISIS CLÍNICO/DIAGNÓSTICO MÁS PROBABLE: – NEUMONÍA ADQUIRIDA EN COMUNIDAD
+    return """## CLINICAL ANALYSIS/MOST PROBABLE DIAGNOSIS: - COMMUNITY-ACQUIRED PNEUMONIA
 
-**Código CIE-10**: J18.1 – Neumonía lobar
-**Fecha**: 31-08-2025 14:30
-**Modalidad**: Neumología – Ambulatorio
+**ICD-10 Code**: J18.1 - Lobar pneumonia
+**Date**: 31-08-2025 14:30
+**Modality**: Pulmonology - Outpatient
 
-### 1. SÍNTESIS DEL CASO
-Paciente masculino de 45 años con fiebre, tos productiva y disnea de 3 días de evolución.
-Radiografía con infiltrado en lóbulo inferior derecho.
+### 1. CASE SUMMARY
+45-year-old male patient with fever, productive cough, and dyspnea over 3 days.
+Chest X-ray with right lower lobe infiltrate.
 
-### 2. DIAGNÓSTICOS DIFERENCIALES JERARQUIZADOS
-| Probabilidad | Diagnóstico | Criterios de apoyo | Próximos pasos |
+### 2. RANKED DIFFERENTIAL DIAGNOSES
+| Probability | Diagnosis | Supporting criteria | Next steps |
 |--------------|-------------|-------------------|----------------|
-| Alta (80%) | **Neumonía bacteriana** | Fiebre + infiltrado + tos productiva | Cultivo esputo |
-| Moderada (15%) | Neumonía viral | Sin respuesta a ATB | PCR viral |
-| Baja (5%) | TB pulmonar | Síntomas >2 semanas | BK esputo |
+| High (80%) | **Bacterial pneumonia** | Fever + infiltrate + productive cough | Sputum culture |
+| Moderate (15%) | Viral pneumonia | No response to antibiotics | Viral PCR |
+| Low (5%) | Pulmonary TB | Symptoms >2 weeks | Sputum AFB smear |
 
-### 3. PLAN DIAGNÓSTICO
-- Hemograma completo
-- PCR y procalcitonina
-- Cultivo de esputo
+### 3. DIAGNOSTIC PLAN
+- Complete blood count
+- CRP and procalcitonin
+- Sputum culture
 
-### 4. PLAN TERAPÉUTICO
-- **Amoxicilina-ácido clavulánico**: 875/125mg VO cada 12 horas por 7 días
-- **Paracetamol**: 1g VO cada 8 horas PRN para fiebre
-- Hidratación abundante
+### 4. THERAPEUTIC PLAN
+- **Amoxicillin-clavulanic acid**: 875/125mg PO every 12 hours for 7 days
+- **Acetaminophen**: 1g PO every 8 hours PRN for fever
+- Generous hydration
 
-### 5. CRITERIOS DE ALARMA
-- Disnea progresiva
-- Fiebre >72 horas pese a tratamiento
-- Hemoptisis
+### 5. ALARM CRITERIA
+- Progressive dyspnea
+- Fever >72 hours despite treatment
+- Hemoptysis
 
-### FUENTES:
-1. Guía SEPAR 2023 - Neumonía adquirida en la comunidad
-2. Consenso ALAT 2024
+### SOURCES:
+1. SEPAR 2023 Guideline - Community-acquired pneumonia
+2. ALAT 2024 Consensus
 
 ---
 
-⚠️ Esta información es de soporte clínico educacional."""
+This information is for clinical educational support."""
 
 
 # =============================================================================
@@ -143,7 +143,7 @@ class TestMessage:
     def test_create_message(self, sample_message: Message):
         """Test message creation."""
         assert sample_message.role == MessageRole.USER
-        assert "tratamiento" in sample_message.content
+        assert "treatment" in sample_message.content
         assert sample_message.id.startswith("msg_")
 
     def test_message_factory_methods(self):
@@ -338,26 +338,26 @@ class TestPromptManager:
 
     def test_get_system_prompt_educational(self):
         """Test educational system prompt."""
-        manager = create_prompt_manager(user_mode="educational", language="es")
+        manager = create_prompt_manager(user_mode="educational", language="en")
         system = manager.get_system_prompt()
 
         assert system.is_system is True
         assert "MedeX" in system.content
-        assert "educativo" in system.content.lower()
+        assert "educational" in system.content.lower()
 
     def test_get_system_prompt_professional(self):
         """Test professional system prompt."""
-        manager = create_prompt_manager(user_mode="professional", language="es")
+        manager = create_prompt_manager(user_mode="professional", language="en")
         system = manager.get_system_prompt()
 
-        assert "CDSS" in system.content or "profesional" in system.content.lower()
+        assert "CDSS" in system.content or "professional" in system.content.lower()
 
     def test_build_messages(self):
         """Test building complete message list."""
         manager = PromptManager()
         messages = manager.build_messages(
-            query="¿Qué es la diabetes?",
-            context="La diabetes es una enfermedad metabólica...",
+            query="What is diabetes?",
+            context="Diabetes is a metabolic disease...",
         )
 
         assert len(messages) >= 2
@@ -367,23 +367,23 @@ class TestPromptManager:
     def test_add_disclaimer(self):
         """Test disclaimer addition."""
         manager = PromptManager()
-        response = "Esta es la respuesta."
+        response = "This is the response."
 
         with_disclaimer = manager.add_disclaimer(response)
 
         assert (
-            "Disclaimer" in with_disclaimer or "disclaimer" in with_disclaimer.lower()
+            "Note" in with_disclaimer or "note" in with_disclaimer.lower()
         )
 
     def test_truncate_context(self):
         """Test context truncation."""
         manager = PromptManager(config=PromptConfig(max_context_tokens=100))
 
-        long_context = "Palabra " * 500  # Very long context
+        long_context = "Word " * 500  # Very long context
         truncated = manager.truncate_context(long_context)
 
         assert len(truncated) < len(long_context)
-        assert "truncado" in truncated.lower() or "..." in truncated
+        assert "truncated" in truncated.lower() or "..." in truncated
 
 
 # =============================================================================
@@ -414,7 +414,7 @@ class TestResponseParser:
         assert parsed.medical_report is not None
 
         report = parsed.medical_report
-        assert "NEUMONÍA" in report.diagnosis.upper()
+        assert "PNEUMONIA" in report.diagnosis.upper()
         assert report.cie10_code in ["J18.1", "J18.9"]
 
     def test_extract_cie10_codes(self, sample_medical_report: str):
@@ -441,17 +441,17 @@ class TestResponseParser:
             meds = parsed.medical_report.treatment_plan
             # Should find at least one medication
             med_names = [m.name.lower() for m in meds]
-            assert any("amoxicilina" in n or "paracetamol" in n for n in med_names)
+            assert any("amoxicillin" in n or "acetaminophen" in n for n in med_names)
 
     def test_determine_urgency(self):
         """Test urgency level determination."""
         parser = ResponseParser()
 
-        emergency_text = "Paciente en EMERGENCIA con shock séptico"
+        emergency_text = "Patient in EMERGENCY with septic shock"
         parsed = parser.parse(emergency_text)
         # Check if urgency is detected (through entities or report)
 
-        routine_text = "Consulta de control rutinario"
+        routine_text = "Routine follow-up visit"
         parsed_routine = parser.parse(routine_text)
 
         # Verify parse succeeded
@@ -466,13 +466,13 @@ class TestResponseParser:
         text_with_json = """
         Here is the result:
         ```json
-        {"diagnosis": "Neumonía", "code": "J18.9"}
+        {"diagnosis": "Pneumonia", "code": "J18.9"}
         ```
         """
 
         result = parser.extract_json(text_with_json)
         assert result is not None
-        assert result["diagnosis"] == "Neumonía"
+        assert result["diagnosis"] == "Pneumonia"
 
     def test_parse_json_response(self):
         """Test JSON response parsing."""

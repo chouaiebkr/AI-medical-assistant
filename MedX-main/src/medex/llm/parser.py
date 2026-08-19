@@ -200,46 +200,40 @@ DRUG_PATTERNS = {
         re.IGNORECASE,
     ),
     "frequency": re.compile(
-        r"cada\s+(\d+)\s*(horas?|h|días?|d)|"
-        r"(\d+)\s*(?:veces?|x)\s*(?:al\s+)?día|"
-        r"(diario|bid|tid|qid|prn|stat|qd|qod)",
+        r"every\s+(\d+)\s*(hours?|h|days?|d)|"
+        r"(\d+)\s*(?:times?|x)\s*(?:a\s+)?day|"
+        r"(daily|bid|tid|qid|prn|stat|qd|qod)",
         re.IGNORECASE,
     ),
     "duration": re.compile(
-        r"(?:por|durante|x)\s*(\d+)\s*(días?|semanas?|meses?)",
+        r"(?:for|x)\s*(\d+)\s*(days?|weeks?|months?)",
         re.IGNORECASE,
     ),
     "route": re.compile(
-        r"\b(VO|IV|IM|SC|SL|tópico|inhalado|oral|intravenoso|intramuscular)\b",
+        r"\b(PO|IV|IM|SC|SL|topical|inhaled|oral|intravenous|intramuscular)\b",
         re.IGNORECASE,
     ),
 }
 
 # Medical urgency indicators
 EMERGENCY_KEYWORDS = {
-    "emergencia",
-    "urgente",
-    "inmediato",
-    "critical",
     "emergency",
+    "immediate",
+    "critical",
     "stat",
-    "código",
+    "code blue",
     "shock",
-    "paro",
-    "infarto",
-    "ictus",
+    "cardiac arrest",
+    "heart attack",
     "stroke",
-    "hemorragia",
+    "hemorrhage",
 }
 
 URGENT_KEYWORDS = {
-    "urgencia",
-    "pronto",
-    "rápido",
     "urgent",
     "soon",
-    "prioridad",
-    "atención",
+    "priority",
+    "needs attention",
 }
 
 
@@ -338,18 +332,18 @@ class ResponseParser:
         """Parse structured medical report."""
         report = ParsedMedicalReport(raw_content=content)
 
-        # Extract diagnosis and CIE-10
+        # Extract diagnosis and ICD-10
         diag_match = re.search(
-            r"DIAGNÓSTICO[^:]*:\s*[–-]?\s*(.+?)(?:\n|$)",
+            r"DIAGNOSIS[^:]*:\s*[–-]?\s*(.+?)(?:\n|$)",
             content,
             re.IGNORECASE,
         )
         if diag_match:
             report.diagnosis = diag_match.group(1).strip()
 
-        # Extract CIE-10 code
+        # Extract ICD-10 code
         cie10_match = re.search(
-            r"(?:CIE-?10|Código)[^:]*:\s*([A-Z]\d{2}(?:\.\d{1,2})?)",
+            r"(?:ICD-?10|Code)[^:]*:\s*([A-Z]\d{2}(?:\.\d{1,2})?)",
             content,
             re.IGNORECASE,
         )
@@ -358,7 +352,7 @@ class ResponseParser:
 
         # Extract specialty
         specialty_match = re.search(
-            r"(?:Especialidad|Modalidad)[^:]*:\s*(.+?)(?:\n|$)",
+            r"(?:Specialty|Modality)[^:]*:\s*(.+?)(?:\n|$)",
             content,
             re.IGNORECASE,
         )
@@ -367,7 +361,7 @@ class ResponseParser:
 
         # Extract case summary (section 1)
         summary_match = re.search(
-            r"(?:SÍNTESIS|RESUMEN)[^:]*[\s\S]*?(?=###|\Z)",
+            r"(?:SUMMARY|CASE SUMMARY)[^:]*[\s\S]*?(?=###|\Z)",
             content,
             re.IGNORECASE,
         )
@@ -379,7 +373,7 @@ class ResponseParser:
 
         # Extract diagnostic plan
         diag_plan_match = re.search(
-            r"(?:PLAN DIAGNÓSTICO|ESTUDIOS)[^:]*:([\s\S]*?)(?=###|\Z)",
+            r"(?:DIAGNOSTIC PLAN|STUDIES)[^:]*:([\s\S]*?)(?=###|\Z)",
             content,
             re.IGNORECASE,
         )
@@ -391,7 +385,7 @@ class ResponseParser:
 
         # Extract alarm criteria
         alarm_match = re.search(
-            r"(?:CRITERIOS DE ALARMA|SIGNOS DE ALARMA|CRITERIOS DE INTERNACIÓN)"
+            r"(?:ALARM CRITERIA|WARNING SIGNS|ADMISSION CRITERIA)"
             r"[^:]*:([\s\S]*?)(?=###|\Z)",
             content,
             re.IGNORECASE,
@@ -401,7 +395,7 @@ class ResponseParser:
 
         # Extract sources
         sources_match = re.search(
-            r"(?:FUENTES|REFERENCIAS|EVIDENCIA)[^:]*:([\s\S]*?)(?=---|\Z)",
+            r"(?:SOURCES|REFERENCES|EVIDENCE)[^:]*:([\s\S]*?)(?=---|\Z)",
             content,
             re.IGNORECASE,
         )
@@ -443,7 +437,7 @@ class ResponseParser:
 
         # Look for table rows
         table_pattern = re.compile(
-            r"\|\s*(?:Alta|Moderada|Baja|Muy baja|High|Moderate|Low)?\s*"
+            r"\|\s*(?:High|Moderate|Low|Very Low)?\s*"
             r"(?:\([^)]+\))?\s*\|\s*\*?\*?([^|]+)\*?\*?\s*\|",
             re.IGNORECASE,
         )
@@ -472,7 +466,7 @@ class ResponseParser:
 
         # Pattern for medication lines
         med_pattern = re.compile(
-            r"(?:\*\*|-)?\s*([A-Za-záéíóúñÁÉÍÓÚÑ]+(?:\s+[A-Za-záéíóúñÁÉÍÓÚÑ]+)?)"
+            r"(?:\*\*|-)?\s*([A-Za-z]+(?:\s+[A-Za-z]+)?)"
             r"\s*:?\s*(\d+(?:[.,]\d+)?)\s*(mg|g|mcg|ml|UI)",
             re.IGNORECASE,
         )
@@ -482,7 +476,7 @@ class ResponseParser:
             dose = f"{match.group(2)} {match.group(3)}"
 
             # Skip common non-drug words
-            skip_words = {"hemoglobina", "creatinina", "glucosa", "colesterol", "hb"}
+            skip_words = {"hemoglobin", "creatinine", "glucose", "cholesterol", "hb"}
             if name.lower() in skip_words:
                 continue
 
@@ -585,7 +579,7 @@ class ResponseParser:
                 return UrgencyLevel.URGENT
 
         # Check for educational mode indicators
-        if "educativo" in content_lower or "educational" in content_lower:
+        if "educational" in content_lower:
             return UrgencyLevel.EDUCATIONAL
 
         return UrgencyLevel.ROUTINE

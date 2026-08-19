@@ -67,63 +67,63 @@ class QueryRequest(BaseModel):
     session_id: str = ""
     include_sources: bool = True
     include_reasoning: bool = False
-    language: str = "es"
+    language: str = "en"
     stream: bool = False
     history: list[ChatMessage] = []  # Conversation history for context
-    model: str = "gemini-2-flash"  # Default: el más rápido
+    model: str = "gemini-2-flash"  # Default: fastest model
 
 
 # =============================================================================
 # Model ID to HuggingFace Model Mapping
 # =============================================================================
-# CATÁLOGO AMPLIADO - Modelos verificados (2026-01-14)
-# Incluye correcciones basadas en documentación oficial HuggingFace
+# EXPANDED CATALOG - Verified models (2026-01-14)
+# Includes corrections based on official HuggingFace documentation
 MODEL_MAPPING: dict[str, str] = {
-    # === MODELOS BASE (verificados anteriormente) ===
-    "gemini-2-flash": "google/gemma-3-27b-it",  # DEFAULT - Más rápido ~20s
-    "llama-70b": "meta-llama/Llama-3.3-70B-Instruct",  # Equilibrado ~32s
-    "qwen-72b": "Qwen/Qwen2.5-72B-Instruct",  # Completo ~50s
-    # === MODELOS DE RAZONAMIENTO ===
-    # DeepSeek-R1 original es 671B - usamos Distill-32B que tiene mismo razonamiento
-    "deepseek-r1": "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",  # Razonamiento con <think>
-    "qwq-32b": "Qwen/QwQ-32B",  # Reasoning con <think> tags
-    # === NUEVOS MODELOS (2026-01-13) - Top benchmarks médicos ===
-    "kimi-k2": "moonshotai/Kimi-K2-Instruct",  # 🏆 Top en diagnóstico médico
-    "deepseek-v3.1": "deepseek-ai/DeepSeek-V3",  # DeepSeek V3 (no existe V3.1 en HF)
-    "qwen3-235b": "Qwen/Qwen3-235B-A22B-Instruct-2507",  # Modelo más grande
+    # === BASE MODELS (previously verified) ===
+    "gemini-2-flash": "google/gemma-3-27b-it",  # DEFAULT - Fastest ~20s
+    "llama-70b": "meta-llama/Llama-3.3-70B-Instruct",  # Balanced ~32s
+    "qwen-72b": "Qwen/Qwen2.5-72B-Instruct",  # Full-featured ~50s
+    # === REASONING MODELS ===
+    # Original DeepSeek-R1 is 671B - we use Distill-32B, same reasoning approach
+    "deepseek-r1": "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",  # Reasoning with <think>
+    "qwq-32b": "Qwen/QwQ-32B",  # Reasoning with <think> tags
+    # === NEW MODELS (2026-01-13) - Top medical benchmarks ===
+    "kimi-k2": "moonshotai/Kimi-K2-Instruct",  # Top medical diagnostic performance
+    "deepseek-v3.1": "deepseek-ai/DeepSeek-V3",  # DeepSeek V3 (V3.1 does not exist on HF)
+    "qwen3-235b": "Qwen/Qwen3-235B-A22B-Instruct-2507",  # Largest model
 }
 
 # =============================================================================
 # Model-Specific Configuration (per official documentation)
 # =============================================================================
-# Parámetros optimizados según documentación oficial de cada modelo
-# Fuentes: HuggingFace Model Cards (2026-01-14)
-# NOTA: max_tokens reducidos para compatibilidad con HF Router (algunos providers limitan)
+# Parameters optimized per each model's official documentation
+# Sources: HuggingFace Model Cards (2026-01-14)
+# NOTE: max_tokens reduced for HF Router compatibility (some providers cap it)
 MODEL_CONFIG: dict[str, dict[str, Any]] = {
-    # === MODELOS DE RAZONAMIENTO (con <think> tags) ===
+    # === REASONING MODELS (with <think> tags) ===
     "deepseek-r1": {
-        # Usando DeepSeek-R1-Distill-Qwen-32B para mejor disponibilidad en HF Router
-        "max_tokens": 16384,  # Reducido de 32768 para compatibilidad con providers
+        # Using DeepSeek-R1-Distill-Qwen-32B for better HF Router availability
+        "max_tokens": 16384,  # Reduced from 32768 for provider compatibility
         "temperature": 0.6,  # Docs: "temperature within range 0.5-0.7 (0.6 recommended)"
         "use_system_prompt": False,  # Docs: "Avoid adding a system prompt"
-        "is_reasoning_model": True,  # Usa <think> tags
+        "is_reasoning_model": True,  # Uses <think> tags
     },
     "qwq-32b": {
-        "max_tokens": 16384,  # Reducido de 32768 para compatibilidad con providers
+        "max_tokens": 16384,  # Reduced from 32768 for provider compatibility
         "temperature": 0.6,  # Docs: "Temperature=0.6, TopP=0.95"
         "top_p": 0.95,
-        "is_reasoning_model": True,  # Usa <think> tags
+        "is_reasoning_model": True,  # Uses <think> tags
     },
-    # === MODELOS ESTÁNDAR DE ALTA CAPACIDAD (sin <think> tags) ===
+    # === HIGH-CAPACITY STANDARD MODELS (no <think> tags) ===
     "qwen3-235b": {
         # Docs Qwen3-235B-A22B-Instruct-2507: "This model supports only non-thinking mode
         # and does not generate <think></think> blocks in its output"
-        "max_tokens": 8192,  # Reducido para compatibilidad - algunos providers limitan
+        "max_tokens": 8192,  # Reduced for compatibility - some providers cap it
         "temperature": 0.7,  # Docs: "Temperature=0.7, TopP=0.8"
         "top_p": 0.8,
-        "is_reasoning_model": False,  # NO genera <think> tags en versión 2507
+        "is_reasoning_model": False,  # Does not generate <think> tags in the 2507 version
     },
-    # === MODELOS ESTÁNDAR (sin <think> tags) ===
+    # === STANDARD MODELS (no <think> tags) ===
     "kimi-k2": {
         "max_tokens": 16384,  # Docs: "8k-16k output token length"
         "temperature": 0.6,  # Docs: "temperature = 0.6"
@@ -274,7 +274,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="MedeX API",
-    description="API de Asistente Médico Educativo con IA",
+    description="AI-Powered Medical Education Assistant API",
     version="2.0.0",
     lifespan=lifespan,
 )
@@ -419,102 +419,102 @@ async def query_stream(request: QueryRequest):
 # Drug Tools Endpoints - OPTIMIZED FOR STRUCTURED OUTPUT
 # =============================================================================
 
-# Prompts optimizados para respuestas estructuradas (no conversacionales)
-DRUG_INTERACTION_PROMPT = """Eres un sistema de análisis farmacológico. Responde SOLO con el análisis estructurado, sin saludos ni explicaciones introductorias.
+# Prompts optimized for structured (non-conversational) responses
+DRUG_INTERACTION_PROMPT = """You are a pharmacological analysis system. Respond ONLY with the structured analysis, no greetings or introductory explanations.
 
-MEDICAMENTOS A ANALIZAR: {drugs}
+DRUGS TO ANALYZE: {drugs}
 
-Genera un análisis estructurado con EXACTAMENTE este formato:
+Generate a structured analysis with EXACTLY this format:
 
-## RESUMEN DE INTERACCIONES
+## INTERACTION SUMMARY
 
-| Combinación | Severidad | Efecto Principal |
+| Combination | Severity | Main Effect |
 |-------------|-----------|------------------|
-| [Med A + Med B] | [Leve/Moderada/Severa/Contraindicada] | [Efecto en 1 línea] |
+| [Drug A + Drug B] | [Mild/Moderate/Severe/Contraindicated] | [Effect in 1 line] |
 
-## ANÁLISIS POR COMBINACIÓN
+## ANALYSIS BY COMBINATION
 
 ### {drug_pair_1}
-- **Severidad:** [Leve/Moderada/Severa/Contraindicada]
-- **Mecanismo:** [Descripción breve del mecanismo]
-- **Efecto clínico:** [Qué sucede al combinarlos]
-- **Manejo:** [Recomendación específica]
+- **Severity:** [Mild/Moderate/Severe/Contraindicated]
+- **Mechanism:** [Brief description of the mechanism]
+- **Clinical effect:** [What happens when combined]
+- **Management:** [Specific recommendation]
 
-[Repetir para cada combinación]
+[Repeat for each combination]
 
-## MONITOREO RECOMENDADO
-- [Punto 1]
-- [Punto 2]
+## RECOMMENDED MONITORING
+- [Point 1]
+- [Point 2]
 
-NO incluyas saludos, despedidas, ni disclaimers. Solo el análisis técnico."""
+Do NOT include greetings, sign-offs, or disclaimers. Only the technical analysis."""
 
-DOSAGE_PROMPT = """Eres un calculador de dosis farmacológicas. Responde SOLO con el cálculo estructurado.
+DOSAGE_PROMPT = """You are a pharmacological dosage calculator. Respond ONLY with the structured calculation.
 
-MEDICAMENTO: {drug}
-PESO: {weight} kg
-EDAD: {age}
+DRUG: {drug}
+WEIGHT: {weight} kg
+AGE: {age}
 
-Genera la respuesta con EXACTAMENTE este formato:
+Generate the response with EXACTLY this format:
 
-## CÁLCULO DE DOSIS: {drug}
+## DOSAGE CALCULATION: {drug}
 
-| Parámetro | Valor |
+| Parameter | Value |
 |-----------|-------|
-| Medicamento | {drug} |
-| Peso del paciente | {weight} kg |
-| Edad | {age} |
+| Drug | {drug} |
+| Patient weight | {weight} kg |
+| Age | {age} |
 
-### DOSIS CALCULADA
+### CALCULATED DOSE
 
-| Tipo | Dosis | Frecuencia | Vía |
+| Type | Dose | Frequency | Route |
 |------|-------|------------|-----|
-| Estándar | [X mg] | [cada X horas] | [Oral/IV/IM] |
-| Pediátrica (si aplica) | [X mg/kg] | [frecuencia] | [vía] |
-| Máxima diaria | [X mg/día] | - | - |
+| Standard | [X mg] | [every X hours] | [Oral/IV/IM] |
+| Pediatric (if applicable) | [X mg/kg] | [frequency] | [route] |
+| Maximum daily | [X mg/day] | - | - |
 
-### AJUSTES ESPECIALES
-- **Función renal:** [ajuste si aplica]
-- **Función hepática:** [ajuste si aplica]
-- **Edad avanzada:** [ajuste si aplica]
+### SPECIAL ADJUSTMENTS
+- **Renal function:** [adjustment if applicable]
+- **Hepatic function:** [adjustment if applicable]
+- **Advanced age:** [adjustment if applicable]
 
-### ADVERTENCIAS
-- [Punto 1]
-- [Punto 2]
+### WARNINGS
+- [Point 1]
+- [Point 2]
 
-NO incluyas saludos, despedidas, ni disclaimers. Solo el cálculo técnico."""
+Do NOT include greetings, sign-offs, or disclaimers. Only the technical calculation."""
 
-LAB_INTERPRET_PROMPT = """Eres un sistema de interpretación de laboratorios. Responde SOLO con el análisis estructurado.
+LAB_INTERPRET_PROMPT = """You are a laboratory interpretation system. Respond ONLY with the structured analysis.
 
-RESULTADOS: {labs}
-CONTEXTO: {context}
+RESULTS: {labs}
+CONTEXT: {context}
 
-Genera la respuesta con EXACTAMENTE este formato:
+Generate the response with EXACTLY this format:
 
-## INTERPRETACIÓN DE LABORATORIO
+## LABORATORY INTERPRETATION
 
-### VALORES ANALIZADOS
+### ANALYZED VALUES
 
-| Parámetro | Valor | Referencia | Estado |
+| Parameter | Value | Reference | Status |
 |-----------|-------|------------|--------|
-| [Nombre] | [Valor] | [Rango normal] | [Normal/Alto/Bajo/Crítico] |
+| [Name] | [Value] | [Normal range] | [Normal/High/Low/Critical] |
 
-### DIAGNÓSTICOS DIFERENCIALES
+### DIFFERENTIAL DIAGNOSES
 
-| Probabilidad | Diagnóstico | Hallazgos que lo apoyan |
+| Probability | Diagnosis | Supporting findings |
 |--------------|-------------|------------------------|
-| Alta | [Dx 1] | [Valores alterados] |
-| Media | [Dx 2] | [Valores] |
-| Baja | [Dx 3] | [Valores] |
+| High | [Dx 1] | [Abnormal values] |
+| Medium | [Dx 2] | [Values] |
+| Low | [Dx 3] | [Values] |
 
-### ESTUDIOS COMPLEMENTARIOS SUGERIDOS
-1. [Estudio 1] - [Justificación breve]
-2. [Estudio 2] - [Justificación breve]
+### SUGGESTED ADDITIONAL STUDIES
+1. [Study 1] - [Brief justification]
+2. [Study 2] - [Brief justification]
 
-### PLAN DE ACCIÓN
-- [Acción inmediata si hay valores críticos]
-- [Seguimiento recomendado]
+### ACTION PLAN
+- [Immediate action if critical values are present]
+- [Recommended follow-up]
 
-NO incluyas saludos, despedidas, ni disclaimers. Solo el análisis técnico."""
+Do NOT include greetings, sign-offs, or disclaimers. Only the technical analysis."""
 
 
 @app.post("/api/v1/tools/drug-interactions")
@@ -582,7 +582,7 @@ async def check_drug_interactions(request: DrugInteractionRequest):
             "drug_b": drugs[1] if len(drugs) > 1 else "",
             "interactions": [],
             "has_severe_interactions": False,
-            "summary": "No se encontraron interacciones conocidas en la base de datos local.",
+            "summary": "No known interactions found in the local database.",
             "source": "local_database",
             "latency_ms": round(elapsed_ms, 2),
         }
@@ -674,7 +674,7 @@ async def interpret_labs(request: LabInterpretRequest):
             labs=lab_text,
             context=request.patient_context
             if request.patient_context
-            else "No especificado",
+            else "Not specified",
         )
 
         # Use LLM with short timeout and no disclaimer
@@ -683,7 +683,7 @@ async def interpret_labs(request: LabInterpretRequest):
         response = await medex_app._llm_service.query(
             query=prompt,
             user_mode=UserMode.PROFESSIONAL,
-            language=Language.SPANISH,
+            language=Language.ENGLISH,
             stream=False,
             include_disclaimer=False,
             max_tokens=1500,
@@ -720,14 +720,14 @@ async def assess_triage(request: TriageRequest):
         if vitals:
             vitals_str = ", ".join([f"{k}: {v}" for k, v in vitals.items()])
 
-        duration = request.duration or "no especificada"
+        duration = request.duration or "not specified"
         pain_level = request.pain_level or 0
 
-        query_text = f"""Realiza un triage ESI para:
-        Motivo de consulta: {request.chief_complaint}
-        Duración: {duration}
-        Nivel de dolor: {pain_level}/10
-        Signos vitales: {vitals_str if vitals_str else "No proporcionados"}"""
+        query_text = f"""Perform an ESI triage for:
+        Chief complaint: {request.chief_complaint}
+        Duration: {duration}
+        Pain level: {pain_level}/10
+        Vital signs: {vitals_str if vitals_str else "Not provided"}"""
 
         response = await medex_app.query(query=query_text, user_type="professional")
 
@@ -743,16 +743,16 @@ async def assess_triage(request: TriageRequest):
             esi_level = int(esi_match.group(1))
             esi_level = max(1, min(5, esi_level))  # Clamp to 1-5
         elif (
-            "resucitación" in response_text
-            or "crítico" in response_text
-            or "inmediato" in response_text
+            "resuscitation" in response_text
+            or "critical" in response_text
+            or "immediate" in response_text
         ):
             esi_level = 1
-        elif "emergente" in response_text or "alto riesgo" in response_text:
+        elif "emergent" in response_text or "high risk" in response_text:
             esi_level = 2
-        elif "urgente" in response_text:
+        elif "urgent" in response_text:
             esi_level = 3
-        elif "menos urgente" in response_text or "baja prioridad" in response_text:
+        elif "less urgent" in response_text or "low priority" in response_text:
             esi_level = 4
 
         esi_names = {
@@ -898,19 +898,19 @@ async def list_providers():
 async def list_models():
     """List available models for UI selector.
 
-    Catálogo actualizado 2026-01-13 con 8 modelos VERIFICADOS que funcionan
-    en HuggingFace Inference Providers. Los modelos médicos especializados
-    (openbiollm, meditron, etc.) NO están disponibles en HF Inference.
+    Catalog updated 2026-01-13 with 8 VERIFIED models that work on
+    HuggingFace Inference Providers. Specialized medical models
+    (openbiollm, meditron, etc.) are NOT available on HF Inference.
     """
     return {
         "models": [
-            # === MODELOS BASE (verificados) ===
+            # === BASE MODELS (verified) ===
             {
                 "id": "gemini-2-flash",
                 "name": "Gemini 2.0 Flash",
                 "provider": "Google",
                 "category": "general",
-                "description": "⚡ Más rápido (~20s) - Ideal para respuestas ágiles",
+                "description": "Fastest (~20s) - Ideal for quick responses",
                 "context_length": 128000,
                 "is_default": True,
             },
@@ -919,7 +919,7 @@ async def list_models():
                 "name": "Llama 3.3 70B",
                 "provider": "Meta",
                 "category": "general",
-                "description": "Equilibrio velocidad/calidad (~32s)",
+                "description": "Speed/quality balance (~32s)",
                 "context_length": 131072,
                 "is_default": False,
             },
@@ -928,7 +928,7 @@ async def list_models():
                 "name": "Qwen 2.5 72B",
                 "provider": "Alibaba",
                 "category": "general",
-                "description": "Respuestas más completas (~50s)",
+                "description": "More complete responses (~50s)",
                 "context_length": 32768,
                 "is_default": False,
             },
@@ -937,17 +937,17 @@ async def list_models():
                 "name": "DeepSeek R1",
                 "provider": "DeepSeek",
                 "category": "reasoning",
-                "description": "🧠 Razonamiento profundo con <think> tags (~53s)",
+                "description": "Deep reasoning with <think> tags (~53s)",
                 "context_length": 65536,
                 "is_default": False,
             },
-            # === NUEVOS MODELOS TOP BENCHMARKS MÉDICOS (2026-01-13) ===
+            # === NEW TOP MEDICAL BENCHMARK MODELS (2026-01-13) ===
             {
                 "id": "kimi-k2",
                 "name": "Kimi K2",
                 "provider": "Moonshot AI",
                 "category": "medical",
-                "description": "🏆 Top diagnóstico médico - Balance precisión/seguridad",
+                "description": "Top medical diagnostic performance - precision/safety balance",
                 "context_length": 131072,
                 "is_default": False,
             },
@@ -956,7 +956,7 @@ async def list_models():
                 "name": "DeepSeek V3.1",
                 "provider": "DeepSeek",
                 "category": "medical",
-                "description": "📊 Superior en análisis clínico (mejor que V3)",
+                "description": "Superior clinical analysis (better than V3)",
                 "context_length": 65536,
                 "is_default": False,
             },
@@ -965,7 +965,7 @@ async def list_models():
                 "name": "Qwen3 235B",
                 "provider": "Alibaba",
                 "category": "general",
-                "description": "🔬 Modelo más grande disponible - Máxima calidad",
+                "description": "Largest model available - maximum quality",
                 "context_length": 32768,
                 "is_default": False,
             },
@@ -974,7 +974,7 @@ async def list_models():
                 "name": "QwQ 32B",
                 "provider": "Alibaba",
                 "category": "reasoning",
-                "description": "🧠 Reasoning médico con <think> (~79% MMLU)",
+                "description": "Medical reasoning with <think> (~79% MMLU)",
                 "context_length": 32768,
                 "is_default": False,
             },
@@ -986,7 +986,7 @@ async def list_models():
 @app.post("/api/v1/models/select")
 async def select_model(model_id: str):
     """Select active model."""
-    # Lista de modelos válidos - sincronizada con MODEL_MAPPING
+    # Valid model list - kept in sync with MODEL_MAPPING
     valid_models = list(MODEL_MAPPING.keys())
     if model_id not in valid_models:
         raise HTTPException(

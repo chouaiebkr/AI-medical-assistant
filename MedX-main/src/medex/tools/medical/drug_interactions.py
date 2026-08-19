@@ -34,134 +34,117 @@ logger = logging.getLogger(__name__)
 # In production, this would be loaded from a proper database
 # This is a simplified demonstration dataset
 DRUG_INTERACTIONS: dict[frozenset[str], dict[str, Any]] = {
-    frozenset({"warfarina", "aspirina"}): {
-        "severity": "alta",
-        "effect": "Aumento significativo del riesgo de sangrado",
-        "mechanism": "Ambos fármacos afectan la hemostasia: warfarina inhibe "
-        "factores de coagulación, aspirina inhibe agregación plaquetaria",
-        "recommendation": "Evitar combinación si es posible. Si es necesaria, "
-        "monitorizar INR frecuentemente y vigilar signos de sangrado",
-        "evidence": "Nivel A - Múltiples estudios clínicos",
+    frozenset({"warfarin", "aspirin"}): {
+        "severity": "high",
+        "effect": "Significant increase in bleeding risk",
+        "mechanism": "Both drugs affect hemostasis: warfarin inhibits "
+        "coagulation factors, aspirin inhibits platelet aggregation",
+        "recommendation": "Avoid the combination if possible. If necessary, "
+        "monitor INR frequently and watch for signs of bleeding",
+        "evidence": "Level A - Multiple clinical studies",
     },
-    frozenset({"metformina", "contraste_yodado"}): {
-        "severity": "alta",
-        "effect": "Riesgo de acidosis láctica",
-        "mechanism": "El contraste yodado puede causar nefropatía, reduciendo "
-        "la eliminación de metformina y acumulando lactato",
-        "recommendation": "Suspender metformina 48h antes del procedimiento y "
-        "reiniciar 48h después con función renal normal",
-        "evidence": "Nivel B - Consenso de expertos",
+    frozenset({"metformin", "iodinated_contrast"}): {
+        "severity": "high",
+        "effect": "Risk of lactic acidosis",
+        "mechanism": "Iodinated contrast can cause nephropathy, reducing "
+        "metformin clearance and causing lactate accumulation",
+        "recommendation": "Discontinue metformin 48h before the procedure and "
+        "restart 48h after, once renal function is normal",
+        "evidence": "Level B - Expert consensus",
     },
-    frozenset({"ibuprofeno", "litio"}): {
-        "severity": "alta",
-        "effect": "Aumento de niveles séricos de litio (toxicidad)",
-        "mechanism": "AINEs reducen la excreción renal de litio por inhibición "
-        "de prostaglandinas renales",
-        "recommendation": "Evitar AINEs. Si es necesario, monitorizar niveles "
-        "de litio y reducir dosis en 25-50%",
-        "evidence": "Nivel A - Estudios farmacocinéticos",
+    frozenset({"ibuprofen", "lithium"}): {
+        "severity": "high",
+        "effect": "Increased serum lithium levels (toxicity)",
+        "mechanism": "NSAIDs reduce renal lithium excretion by inhibiting "
+        "renal prostaglandins",
+        "recommendation": "Avoid NSAIDs. If necessary, monitor lithium "
+        "levels and reduce dose by 25-50%",
+        "evidence": "Level A - Pharmacokinetic studies",
     },
-    frozenset({"enalapril", "potasio"}): {
-        "severity": "moderada",
-        "effect": "Riesgo de hiperpotasemia",
-        "mechanism": "IECAs reducen la secreción de aldosterona, disminuyendo "
-        "la excreción de potasio",
-        "recommendation": "Monitorizar potasio sérico. Evitar suplementos de K+ "
-        "a menos que exista hipopotasemia documentada",
-        "evidence": "Nivel A - Bien documentado",
+    frozenset({"enalapril", "potassium"}): {
+        "severity": "moderate",
+        "effect": "Risk of hyperkalemia",
+        "mechanism": "ACE inhibitors reduce aldosterone secretion, decreasing "
+        "potassium excretion",
+        "recommendation": "Monitor serum potassium. Avoid K+ supplements "
+        "unless documented hypokalemia is present",
+        "evidence": "Level A - Well documented",
     },
-    frozenset({"metformina", "alcohol"}): {
-        "severity": "moderada",
-        "effect": "Aumento del riesgo de acidosis láctica e hipoglucemia",
-        "mechanism": "El alcohol inhibe la gluconeogénesis hepática y potencia "
-        "el efecto hipoglucemiante",
-        "recommendation": "Limitar consumo de alcohol. Evitar ayuno prolongado "
-        "con consumo de alcohol",
-        "evidence": "Nivel B - Estudios observacionales",
+    frozenset({"metformin", "alcohol"}): {
+        "severity": "moderate",
+        "effect": "Increased risk of lactic acidosis and hypoglycemia",
+        "mechanism": "Alcohol inhibits hepatic gluconeogenesis and potentiates "
+        "the hypoglycemic effect",
+        "recommendation": "Limit alcohol consumption. Avoid prolonged fasting "
+        "combined with alcohol use",
+        "evidence": "Level B - Observational studies",
     },
-    frozenset({"omeprazol", "clopidogrel"}): {
-        "severity": "moderada",
-        "effect": "Reducción de la eficacia antiagregante del clopidogrel",
-        "mechanism": "Omeprazol inhibe CYP2C19, enzima que activa el clopidogrel",
-        "recommendation": "Preferir pantoprazol o considerar alternativas. "
-        "Separar administración por 12 horas si es posible",
-        "evidence": "Nivel B - Datos contradictorios",
+    frozenset({"omeprazole", "clopidogrel"}): {
+        "severity": "moderate",
+        "effect": "Reduced antiplatelet efficacy of clopidogrel",
+        "mechanism": "Omeprazole inhibits CYP2C19, the enzyme that activates clopidogrel",
+        "recommendation": "Prefer pantoprazole or consider alternatives. "
+        "Separate administration by 12 hours if possible",
+        "evidence": "Level B - Conflicting data",
     },
-    frozenset({"simvastatina", "amiodarona"}): {
-        "severity": "alta",
-        "effect": "Aumento del riesgo de rabdomiólisis",
-        "mechanism": "Amiodarona inhibe CYP3A4, aumentando niveles de simvastatina",
-        "recommendation": "Limitar simvastatina a 20mg/día máximo con amiodarona. "
-        "Considerar pravastatina o rosuvastatina como alternativas",
-        "evidence": "Nivel A - FDA warning",
+    frozenset({"simvastatin", "amiodarone"}): {
+        "severity": "high",
+        "effect": "Increased risk of rhabdomyolysis",
+        "mechanism": "Amiodarone inhibits CYP3A4, increasing simvastatin levels",
+        "recommendation": "Limit simvastatin to a maximum of 20mg/day with amiodarone. "
+        "Consider pravastatin or rosuvastatin as alternatives",
+        "evidence": "Level A - FDA warning",
     },
-    frozenset({"fluoxetina", "tramadol"}): {
-        "severity": "alta",
-        "effect": "Riesgo de síndrome serotoninérgico y convulsiones",
-        "mechanism": "Ambos fármacos aumentan serotonina central. Fluoxetina "
-        "también inhibe metabolismo de tramadol vía CYP2D6",
-        "recommendation": "Evitar combinación. Si es necesaria, usar dosis bajas "
-        "y vigilar signos de síndrome serotoninérgico",
-        "evidence": "Nivel A - Casos reportados",
+    frozenset({"fluoxetine", "tramadol"}): {
+        "severity": "high",
+        "effect": "Risk of serotonin syndrome and seizures",
+        "mechanism": "Both drugs increase central serotonin. Fluoxetine "
+        "also inhibits tramadol metabolism via CYP2D6",
+        "recommendation": "Avoid the combination. If necessary, use low doses "
+        "and watch for signs of serotonin syndrome",
+        "evidence": "Level A - Reported cases",
     },
-    frozenset({"ciprofloxacino", "teofilina"}): {
-        "severity": "moderada",
-        "effect": "Aumento de niveles de teofilina (toxicidad)",
-        "mechanism": "Ciprofloxacino inhibe CYP1A2, principal vía de metabolismo "
-        "de teofilina",
-        "recommendation": "Reducir dosis de teofilina en 30-50%. Monitorizar "
-        "niveles séricos y síntomas de toxicidad",
-        "evidence": "Nivel A - Bien documentado",
+    frozenset({"ciprofloxacin", "theophylline"}): {
+        "severity": "moderate",
+        "effect": "Increased theophylline levels (toxicity)",
+        "mechanism": "Ciprofloxacin inhibits CYP1A2, the main metabolic "
+        "pathway for theophylline",
+        "recommendation": "Reduce theophylline dose by 30-50%. Monitor "
+        "serum levels and signs of toxicity",
+        "evidence": "Level A - Well documented",
     },
-    frozenset({"metronidazol", "alcohol"}): {
-        "severity": "moderada",
-        "effect": "Reacción tipo disulfiram",
-        "mechanism": "Metronidazol inhibe aldehído deshidrogenasa, causando "
-        "acumulación de acetaldehído",
-        "recommendation": "Evitar alcohol durante tratamiento y hasta 48h después "
-        "de finalizar metronidazol",
-        "evidence": "Nivel A - Mecanismo conocido",
+    frozenset({"metronidazole", "alcohol"}): {
+        "severity": "moderate",
+        "effect": "Disulfiram-like reaction",
+        "mechanism": "Metronidazole inhibits aldehyde dehydrogenase, causing "
+        "acetaldehyde accumulation",
+        "recommendation": "Avoid alcohol during treatment and for up to 48h "
+        "after finishing metronidazole",
+        "evidence": "Level A - Known mechanism",
     },
 }
 
-# Drug name normalization
+# Drug name normalization (brand/alternate names -> canonical generic name)
 DRUG_ALIASES: dict[str, str] = {
-    "aspirina": "aspirina",
-    "acido acetilsalicilico": "aspirina",
-    "asa": "aspirina",
-    "warfarin": "warfarina",
-    "coumadin": "warfarina",
-    "sintrom": "warfarina",
-    "acenocumarol": "warfarina",
-    "metformin": "metformina",
-    "glucophage": "metformina",
-    "ibuprofen": "ibuprofeno",
-    "advil": "ibuprofeno",
-    "motrin": "ibuprofeno",
-    "enalapril": "enalapril",
+    "acetylsalicylic acid": "aspirin",
+    "asa": "aspirin",
+    "coumadin": "warfarin",
+    "sintrom": "warfarin",
+    "acenocoumarol": "warfarin",
+    "glucophage": "metformin",
+    "advil": "ibuprofen",
+    "motrin": "ibuprofen",
     "renitec": "enalapril",
-    "omeprazol": "omeprazol",
-    "prilosec": "omeprazol",
-    "losec": "omeprazol",
-    "clopidogrel": "clopidogrel",
+    "prilosec": "omeprazole",
+    "losec": "omeprazole",
     "plavix": "clopidogrel",
-    "simvastatina": "simvastatina",
-    "zocor": "simvastatina",
-    "amiodarona": "amiodarona",
-    "cordarone": "amiodarona",
-    "fluoxetina": "fluoxetina",
-    "prozac": "fluoxetina",
-    "tramadol": "tramadol",
+    "zocor": "simvastatin",
+    "cordarone": "amiodarone",
+    "prozac": "fluoxetine",
     "tramal": "tramadol",
-    "litio": "litio",
-    "lithium": "litio",
-    "ciprofloxacino": "ciprofloxacino",
-    "cipro": "ciprofloxacino",
-    "teofilina": "teofilina",
-    "metronidazol": "metronidazol",
-    "flagyl": "metronidazol",
-    "potasio": "potasio",
-    "kcl": "potasio",
+    "cipro": "ciprofloxacin",
+    "flagyl": "metronidazole",
+    "kcl": "potassium",
 }
 
 
@@ -178,19 +161,19 @@ def normalize_drug_name(drug: str) -> str:
 
 @tool(
     name="check_drug_interactions",
-    description="Verifica interacciones medicamentosas entre dos o más fármacos. "
-    "Proporciona severidad, mecanismo, y recomendaciones clínicas.",
+    description="Checks drug interactions between two or more medications. "
+    "Provides severity, mechanism, and clinical recommendations.",
     category=ToolCategory.DRUG,
     parameters=[
         ToolParameter(
             name="drugs",
             type=ParameterType.ARRAY,
-            description="Lista de nombres de medicamentos a verificar (mínimo 2)",
+            description="List of medication names to check (minimum 2)",
             items={"type": "string"},
             min_length=2,
         ),
     ],
-    tags=["farmacología", "interacciones", "seguridad"],
+    tags=["pharmacology", "interactions", "safety"],
     cache_ttl=3600,  # 1 hour cache
 )
 async def check_drug_interactions(drugs: list[str]) -> dict[str, Any]:
@@ -205,7 +188,7 @@ async def check_drug_interactions(drugs: list[str]) -> dict[str, Any]:
     """
     if len(drugs) < 2:
         return {
-            "error": "Se requieren al menos 2 medicamentos para verificar interacciones",
+            "error": "At least 2 medications are required to check interactions",
             "interactions": [],
         }
 
@@ -234,7 +217,7 @@ async def check_drug_interactions(drugs: list[str]) -> dict[str, Any]:
                 )
 
     # Sort by severity
-    severity_order = {"alta": 0, "moderada": 1, "baja": 2}
+    severity_order = {"high": 0, "moderate": 1, "low": 2}
     interactions.sort(key=lambda x: severity_order.get(x["severity"], 3))
 
     return {
@@ -242,7 +225,7 @@ async def check_drug_interactions(drugs: list[str]) -> dict[str, Any]:
         "total_pairs_checked": len(checked_pairs),
         "interactions_found": len(interactions),
         "interactions": interactions,
-        "has_severe_interactions": any(i["severity"] == "alta" for i in interactions),
+        "has_severe_interactions": any(i["severity"] == "high" for i in interactions),
         "summary": _generate_interaction_summary(interactions),
     }
 
@@ -250,18 +233,18 @@ async def check_drug_interactions(drugs: list[str]) -> dict[str, Any]:
 def _generate_interaction_summary(interactions: list[dict]) -> str:
     """Generate human-readable summary of interactions."""
     if not interactions:
-        return "No se encontraron interacciones conocidas entre los medicamentos indicados."
+        return "No known interactions found between the indicated medications."
 
-    severe = [i for i in interactions if i["severity"] == "alta"]
-    moderate = [i for i in interactions if i["severity"] == "moderada"]
+    severe = [i for i in interactions if i["severity"] == "high"]
+    moderate = [i for i in interactions if i["severity"] == "moderate"]
 
     parts = []
     if severe:
-        parts.append(f"⚠️ {len(severe)} interacción(es) de severidad ALTA")
+        parts.append(f"{len(severe)} HIGH severity interaction(s)")
     if moderate:
-        parts.append(f"⚡ {len(moderate)} interacción(es) de severidad MODERADA")
+        parts.append(f"{len(moderate)} MODERATE severity interaction(s)")
 
-    return ". ".join(parts) + ". Revisar recomendaciones específicas."
+    return ". ".join(parts) + ". Review the specific recommendations."
 
 
 # =============================================================================
@@ -271,19 +254,19 @@ def _generate_interaction_summary(interactions: list[dict]) -> str:
 
 @tool(
     name="get_drug_info",
-    description="Obtiene información básica sobre un medicamento incluyendo "
-    "clase terapéutica, mecanismo de acción y precauciones.",
+    description="Gets basic information about a medication including "
+    "therapeutic class, mechanism of action, and precautions.",
     category=ToolCategory.DRUG,
     parameters=[
         ToolParameter(
             name="drug_name",
             type=ParameterType.STRING,
-            description="Nombre del medicamento a consultar",
+            description="Name of the medication to look up",
             min_length=2,
             max_length=100,
         ),
     ],
-    tags=["farmacología", "información", "referencia"],
+    tags=["pharmacology", "information", "reference"],
     cache_ttl=86400,  # 24 hour cache
 )
 async def get_drug_info(drug_name: str) -> dict[str, Any]:
@@ -300,61 +283,61 @@ async def get_drug_info(drug_name: str) -> dict[str, Any]:
 
     # Simplified drug database
     drug_db: dict[str, dict[str, Any]] = {
-        "metformina": {
-            "name": "Metformina",
-            "class": "Biguanida - Antidiabético oral",
-            "mechanism": "Reduce producción hepática de glucosa y aumenta "
-            "sensibilidad periférica a insulina",
+        "metformin": {
+            "name": "Metformin",
+            "class": "Biguanide - Oral antidiabetic",
+            "mechanism": "Reduces hepatic glucose production and increases "
+            "peripheral insulin sensitivity",
             "indications": [
-                "Diabetes mellitus tipo 2",
-                "Síndrome de ovario poliquístico",
+                "Type 2 diabetes mellitus",
+                "Polycystic ovary syndrome",
             ],
             "contraindications": [
-                "Insuficiencia renal (TFG <30)",
-                "Acidosis metabólica",
-                "Insuficiencia hepática severa",
-                "Alcoholismo",
+                "Renal impairment (eGFR <30)",
+                "Metabolic acidosis",
+                "Severe hepatic impairment",
+                "Alcoholism",
             ],
-            "common_doses": "500-2550 mg/día dividido en 2-3 dosis",
-            "side_effects": ["Náuseas", "Diarrea", "Dolor abdominal", "Sabor metálico"],
-            "monitoring": ["Función renal anual", "Vitamina B12 periódica"],
+            "common_doses": "500-2550 mg/day divided into 2-3 doses",
+            "side_effects": ["Nausea", "Diarrhea", "Abdominal pain", "Metallic taste"],
+            "monitoring": ["Annual renal function", "Periodic vitamin B12"],
         },
         "enalapril": {
             "name": "Enalapril",
-            "class": "IECA - Inhibidor de enzima convertidora de angiotensina",
-            "mechanism": "Inhibe conversión de angiotensina I a II, reduciendo "
-            "vasoconstricción y retención de sodio",
+            "class": "ACE inhibitor - Angiotensin-converting enzyme inhibitor",
+            "mechanism": "Inhibits conversion of angiotensin I to II, reducing "
+            "vasoconstriction and sodium retention",
             "indications": [
-                "Hipertensión arterial",
-                "Insuficiencia cardíaca",
-                "Nefropatía diabética",
+                "Arterial hypertension",
+                "Heart failure",
+                "Diabetic nephropathy",
             ],
             "contraindications": [
-                "Embarazo",
-                "Estenosis bilateral arteria renal",
-                "Angioedema previo por IECA",
+                "Pregnancy",
+                "Bilateral renal artery stenosis",
+                "Prior ACE inhibitor-related angioedema",
             ],
-            "common_doses": "5-40 mg/día en 1-2 dosis",
-            "side_effects": ["Tos seca", "Hipotensión", "Hiperpotasemia", "Mareo"],
-            "monitoring": ["Potasio sérico", "Creatinina", "Presión arterial"],
+            "common_doses": "5-40 mg/day in 1-2 doses",
+            "side_effects": ["Dry cough", "Hypotension", "Hyperkalemia", "Dizziness"],
+            "monitoring": ["Serum potassium", "Creatinine", "Blood pressure"],
         },
-        "omeprazol": {
-            "name": "Omeprazol",
-            "class": "IBP - Inhibidor de bomba de protones",
-            "mechanism": "Inhibe irreversiblemente H+/K+-ATPasa en células parietales, "
-            "reduciendo secreción ácida gástrica",
+        "omeprazole": {
+            "name": "Omeprazole",
+            "class": "PPI - Proton pump inhibitor",
+            "mechanism": "Irreversibly inhibits H+/K+-ATPase in parietal cells, "
+            "reducing gastric acid secretion",
             "indications": [
-                "ERGE",
-                "Úlcera péptica",
-                "Gastroprotección con AINEs",
-                "Síndrome de Zollinger-Ellison",
+                "GERD",
+                "Peptic ulcer",
+                "NSAID gastroprotection",
+                "Zollinger-Ellison syndrome",
             ],
-            "contraindications": ["Hipersensibilidad a IBPs"],
-            "common_doses": "20-40 mg/día antes del desayuno",
-            "side_effects": ["Cefalea", "Diarrea", "Dolor abdominal", "Náuseas"],
+            "contraindications": ["Hypersensitivity to PPIs"],
+            "common_doses": "20-40 mg/day before breakfast",
+            "side_effects": ["Headache", "Diarrhea", "Abdominal pain", "Nausea"],
             "monitoring": [
-                "Magnesio (uso prolongado)",
-                "Vitamina B12 (uso prolongado)",
+                "Magnesium (prolonged use)",
+                "Vitamin B12 (prolonged use)",
             ],
         },
     }
@@ -364,13 +347,13 @@ async def get_drug_info(drug_name: str) -> dict[str, Any]:
         return {
             "found": True,
             **info,
-            "source": "Base de datos MedeX",
-            "disclaimer": "Información de referencia. Consultar ficha técnica oficial.",
+            "source": "MedeX database",
+            "disclaimer": "Reference information. Consult the official product label.",
         }
 
     return {
         "found": False,
         "drug_name": drug_name,
-        "message": f"No se encontró información para '{drug_name}' en la base de datos.",
-        "suggestion": "Verificar nombre del medicamento o consultar fuentes oficiales.",
+        "message": f"No information found for '{drug_name}' in the database.",
+        "suggestion": "Verify the medication name or consult official sources.",
     }

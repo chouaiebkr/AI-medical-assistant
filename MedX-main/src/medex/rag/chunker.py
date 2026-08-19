@@ -411,7 +411,7 @@ class MedicalChunker(SemanticChunker):
     # Medical section indicators
     MEDICAL_SECTIONS = [
         r"tratamiento",
-        r"diagnóstico",
+        r"diagnostic",
         r"posología",
         r"dosis",
         r"contraindicaciones",

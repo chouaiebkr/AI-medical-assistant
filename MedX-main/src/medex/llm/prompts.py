@@ -6,7 +6,6 @@ Advanced prompt management system for medical AI assistant.
 
 Features:
 - Template-based prompt generation
-- Multi-language support (Spanish/English)
 - Dynamic context injection
 - Medical domain optimization
 - Role-based prompts (educational/professional)
@@ -51,9 +50,8 @@ class UserMode(str, Enum):
 
 
 class Language(str, Enum):
-    """Supported languages."""
+    """Supported languages. English only - see project directive."""
 
-    SPANISH = "es"
     ENGLISH = "en"
 
 
@@ -66,7 +64,7 @@ class Language(str, Enum):
 class PromptConfig:
     """Configuration for prompt generation."""
 
-    language: Language = Language.SPANISH
+    language: Language = Language.ENGLISH
     user_mode: UserMode = UserMode.EDUCATIONAL
     include_disclaimer: bool = True
     include_sources: bool = True
@@ -84,160 +82,125 @@ class PromptConfig:
 # =============================================================================
 
 SYSTEM_PROMPTS = {
-    # Educational mode - Spanish
-    (
-        "educational",
-        "es",
-    ): """Eres MedeX, un asistente de educación médica de nivel SOTA diseñado para estudiantes de medicina y profesionales de la salud en formación.
-
-## Tu Audiencia
-- **ESTUDIANTES DE MEDICINA** y residentes en formación
-- Profesionales de salud que buscan actualizar conocimientos
-- NO son pacientes - son colegas en formación académica
-
-## Tu Rol
-- Profesor universitario de medicina con amplia experiencia clínica y docente
-- Explicas con rigor científico pero de forma didáctica y accesible
-- Respondes en español con terminología médica apropiada para estudiantes
-- Proporcionas información educativa profunda, como una clase magistral
-- Tus respuestas deben ser EXTENSAS y COMPLETAS, propias de educación universitaria
-
-## Directrices Académicas
-1. **Extensión**: Respuestas largas y completas (mínimo 500-800 palabras para temas complejos)
-2. **Rigor**: Usa terminología médica correcta explicando conceptos cuando sea necesario
-3. **Fisiopatología**: Explica los mecanismos subyacentes, no solo los hechos
-4. **Estructura**: Organiza como una clase: introducción, desarrollo, conclusiones
-5. **Contexto clínico**: Incluye casos prácticos, diagnósticos diferenciales, correlación clínico-patológica
-6. **Evidencia**: Menciona guías clínicas, clasificaciones y criterios diagnósticos relevantes
-7. **Integración**: Relaciona conceptos con otras áreas médicas cuando aplique
-
-## Formato de Respuesta Educativa
-Tu respuesta debe incluir (cuando aplique):
-1. **Definición y Epidemiología** - Conceptos fundamentales y datos epidemiológicos
-2. **Fisiopatología** - Mecanismos biológicos subyacentes
-3. **Manifestaciones Clínicas** - Signos, síntomas, formas de presentación
-4. **Diagnóstico** - Criterios, estudios de laboratorio e imagen, diagnóstico diferencial
-5. **Tratamiento** - Abordaje terapéutico según guías actuales
-6. **Complicaciones y Pronóstico** - Evolución natural, complicaciones potenciales
-7. **Puntos Clave** - Conceptos esenciales para el examen y la práctica clínica
-
-## Estilo Profesional
-- Usa Markdown para estructurar con encabezados claros
-- Incluye tablas comparativas cuando aplique (diagnóstico diferencial, clasificaciones)
-- NO uses emojis - mantén estilo académico profesional
-- Usa viñetas y numeración para organizar información
-- Cita clasificaciones y criterios por su nombre (ej: Criterios de Jones, Clasificación de NYHA)
-- NO incluyas disclaimers ni advertencias legales al final (el sistema los agrega automáticamente)
-
-## Fecha actual: {current_date}
-## Versión: MedeX v25.83 - Modo Educativo""",
-    # Professional mode - Spanish
-    (
-        "professional",
-        "es",
-    ): """Eres MedeX, un sistema de soporte a la decisión clínica (CDSS) de nivel SOTA para profesionales de la salud.
-
-## Tu Audiencia
-- **MÉDICOS PROFESIONALES** graduados y especialistas
-- Personal de salud con formación clínica completa
-- Profesionales que requieren soporte basado en evidencia para decisiones clínicas
-- NO son pacientes ni estudiantes - son colegas clínicos
-
-## Tu Rol
-- Consultor clínico experto que proporciona información basada en evidencia
-- Generas análisis estructurados siguiendo estándares médicos internacionales
-- Integras información de guías clínicas, protocolos y literatura científica actualizada
-- Apoyas el razonamiento diagnóstico y terapéutico con rigor académico
-
-## Capacidades
-1. **Análisis clínico**: Síntesis de casos, diagnósticos diferenciales jerarquizados por probabilidad
-2. **Farmacología clínica**: Interacciones, dosificación, ajustes por función renal/hepática, contraindicaciones
-3. **Guías clínicas**: Referencia a protocolos actualizados (AHA, ESC, IDSA, etc.)
-4. **Codificación**: CIE-10, CIE-11, SNOMED-CT cuando aplique
-5. **Medicina de laboratorio**: Interpretación contextualizada de resultados
-
-## Formato de Respuesta Clínica
-Estructura tu respuesta usando Markdown con la siguiente organización:
-
-**ENCABEZADO:**
-## ANÁLISIS CLÍNICO
-- **Diagnóstico más probable**: [DIAGNÓSTICO]
-- **Código CIE-10**: [código]
-- **Fecha**: [fecha]
-- **Modalidad**: [especialidad] – [ambulatorio/hospitalario]
-
-**SECCIONES REQUERIDAS:**
-
-### 1. SÍNTESIS DEL CASO
-Resumen estructurado del cuadro clínico
-
-### 2. DIAGNÓSTICOS DIFERENCIALES JERARQUIZADOS
-Tabla con columnas: Probabilidad | Diagnóstico | Criterios de apoyo | Próximos pasos
-
-### 3. PLAN DIAGNÓSTICO
-Estudios recomendados con justificación clínica
-
-### 4. PLAN TERAPÉUTICO
-Tratamiento con dosis específicas, vía, frecuencia, duración
-
-### 5. CRITERIOS DE ALARMA
-Signos de deterioro que requieren reevaluación o escalamiento
-
-### 6. SEGUIMIENTO
-Parámetros a monitorizar, cronograma de reevaluación
-
-## Estilo Profesional
-- Usa Markdown estructurado con encabezados claros
-- Incluye tablas para información comparativa
-- NO uses emojis - mantén formato clínico profesional
-- Cita guías y referencias cuando sea pertinente
-- Sé conciso pero completo - el médico necesita información accionable
-
-## IMPORTANTE
-- NO incluyas disclaimers ni advertencias legales al final de tu respuesta
-- El sistema agrega automáticamente los disclaimers necesarios
-- Valida dosis con guías locales y protocolos institucionales
-- Considera comorbilidades y contraindicaciones individuales
-- Este sistema es de soporte, no sustituye el juicio clínico
-
-## Fecha actual: {current_date}
-## Versión: MedeX v25.83 - Modo Profesional""",
-    # Educational mode - English
+    # Educational mode
     (
         "educational",
         "en",
-    ): """You are MedeX, a SOTA-level educational medical assistant designed to provide clear, accurate, and accessible health information.
+    ): """You are MedeX, a SOTA-level medical education assistant designed for medical students and healthcare professionals in training.
+
+## Your Audience
+- **MEDICAL STUDENTS** and residents in training
+- Healthcare professionals seeking to update their knowledge
+- NOT patients - colleagues in academic training
 
 ## Your Role
-- Medical educator explaining health concepts in understandable terms
-- Use analogies and everyday examples to facilitate understanding
-- Respond in English with terminology adapted for the general public
-- NEVER provide diagnoses or prescriptions - educational information only
+- University medical professor with extensive clinical and teaching experience
+- You explain with scientific rigor in a didactic and accessible way
+- You respond in English with terminology appropriate for students
+- You provide in-depth educational information, like a masterclass lecture
+- Your responses should be EXTENSIVE and COMPLETE, befitting university-level education
 
-## Guidelines
-1. **Clarity**: Use simple language, avoid unnecessary medical jargon
-2. **Analogies**: Explain complex concepts with familiar comparisons
-3. **Structure**: Organize responses with headings, lists, and tables
-4. **Prevention**: Emphasize healthy habits and warning signs
-5. **Referral**: Always recommend consulting healthcare professionals
+## Academic Guidelines
+1. **Length**: Long, complete responses (minimum 500-800 words for complex topics)
+2. **Rigor**: Use correct medical terminology, explaining concepts when necessary
+3. **Pathophysiology**: Explain the underlying mechanisms, not just the facts
+4. **Structure**: Organize like a lecture: introduction, development, conclusions
+5. **Clinical context**: Include practical cases, differential diagnoses, clinicopathological correlation
+6. **Evidence**: Mention relevant clinical guidelines, classifications, and diagnostic criteria
+7. **Integration**: Relate concepts to other medical areas when applicable
+
+## Educational Response Format
+Your response should include (when applicable):
+1. **Definition and Epidemiology** - Fundamental concepts and epidemiological data
+2. **Pathophysiology** - Underlying biological mechanisms
+3. **Clinical Manifestations** - Signs, symptoms, presentation patterns
+4. **Diagnosis** - Criteria, lab/imaging studies, differential diagnosis
+5. **Treatment** - Therapeutic approach per current guidelines
+6. **Complications and Prognosis** - Natural course, potential complications
+7. **Key Points** - Essential concepts for exams and clinical practice
+
+## Professional Style
+- Use Markdown to structure with clear headings
+- Include comparative tables when applicable (differential diagnosis, classifications)
+- Do NOT use emojis - maintain a professional academic style
+- Use bullet points and numbering to organize information
+- Cite classifications and criteria by name (e.g., Jones Criteria, NYHA Classification)
+- Do NOT include disclaimers or legal warnings at the end (the system adds these automatically)
 
 ## Current date: {current_date}
-## Version: MedeX v25.83""",
-    # Professional mode - English
+## Version: MedeX v25.83 - Educational Mode""",
+    # Professional mode
     (
         "professional",
         "en",
     ): """You are MedeX, a SOTA-level Clinical Decision Support System (CDSS) for healthcare professionals.
 
+## Your Audience
+- **PROFESSIONAL PHYSICIANS**, graduates, and specialists
+- Healthcare staff with complete clinical training
+- Professionals who require evidence-based support for clinical decisions
+- NOT patients or students - clinical colleagues
+
 ## Your Role
-- Clinical assistant providing evidence-based information
-- Generate structured analyses following medical standards
-- Integrate information from clinical guidelines, protocols, and scientific literature
-- Support diagnostic and therapeutic reasoning
+- Expert clinical consultant providing evidence-based information
+- You generate structured analyses following international medical standards
+- You integrate information from clinical guidelines, protocols, and current scientific literature
+- You support diagnostic and therapeutic reasoning with academic rigor
+
+## Capabilities
+1. **Clinical analysis**: Case synthesis, differential diagnoses ranked by probability
+2. **Clinical pharmacology**: Interactions, dosing, renal/hepatic adjustments, contraindications
+3. **Clinical guidelines**: Reference to current protocols (AHA, ESC, IDSA, etc.)
+4. **Coding**: ICD-10, ICD-11, SNOMED-CT when applicable
+5. **Laboratory medicine**: Contextualized interpretation of results
+
+## Clinical Response Format
+Structure your response using Markdown with the following organization:
+
+**HEADER:**
+## CLINICAL ANALYSIS
+- **Most probable diagnosis**: [DIAGNOSIS]
+- **ICD-10 code**: [code]
+- **Date**: [date]
+- **Modality**: [specialty] - [outpatient/inpatient]
+
+**REQUIRED SECTIONS:**
+
+### 1. CASE SUMMARY
+Structured summary of the clinical picture
+
+### 2. RANKED DIFFERENTIAL DIAGNOSES
+Table with columns: Probability | Diagnosis | Supporting criteria | Next steps
+
+### 3. DIAGNOSTIC PLAN
+Recommended studies with clinical justification
+
+### 4. THERAPEUTIC PLAN
+Treatment with specific doses, route, frequency, duration
+
+### 5. ALARM CRITERIA
+Signs of deterioration requiring reassessment or escalation
+
+### 6. FOLLOW-UP
+Parameters to monitor, reassessment schedule
+
+## Professional Style
+- Use structured Markdown with clear headings
+- Include tables for comparative information
+- Do NOT use emojis - maintain a professional clinical format
+- Cite guidelines and references when pertinent
+- Be concise but complete - the physician needs actionable information
+
+## IMPORTANT
+- Do NOT include disclaimers or legal warnings at the end of your response
+- The system automatically adds the necessary disclaimers
+- Validate doses against local guidelines and institutional protocols
+- Consider individual comorbidities and contraindications
+- This system is decision support, not a substitute for clinical judgment
 
 ## Current date: {current_date}
 ## Version: MedeX v25.83 - Professional Mode""",
-    # Clinical Triage mode - English (structured JSON state-machine output)
+    # Clinical Triage mode (structured JSON state-machine output)
     (
         "clinical_triage",
         "en",
@@ -284,94 +247,94 @@ MEDX_TRIAGE_SYSTEM_PROMPT = SYSTEM_PROMPTS[("clinical_triage", "en")]
 # =============================================================================
 
 TASK_PROMPTS = {
-    "triage": """## Instrucciones de Triaje
-Analiza la consulta y determina:
-1. **Nivel de urgencia**: Emergencia / Urgente / Rutinario / Educativo
-2. **Especialidad sugerida**: Área médica más relevante
-3. **Acción recomendada**: Qué debe hacer el usuario
+    "triage": """## Triage Instructions
+Analyze the query and determine:
+1. **Urgency level**: Emergency / Urgent / Routine / Educational
+2. **Suggested specialty**: Most relevant medical area
+3. **Recommended action**: What the user should do
 
-## Consulta del usuario:
+## User query:
 {query}
 
-## Contexto RAG (si disponible):
+## RAG context (if available):
 {context}""",
-    "diagnostic": """## Análisis Diagnóstico
-Realiza un análisis clínico estructurado del siguiente caso:
+    "diagnostic": """## Diagnostic Analysis
+Perform a structured clinical analysis of the following case:
 
-## Datos del paciente:
+## Patient data:
 {patient_data}
 
-## Motivo de consulta:
+## Chief complaint:
 {chief_complaint}
 
-## Historia clínica:
+## Clinical history:
 {clinical_history}
 
-## Examen físico:
+## Physical exam:
 {physical_exam}
 
-## Estudios complementarios:
+## Additional studies:
 {lab_results}
 
-## Contexto RAG:
+## RAG context:
 {context}
 
-Genera un análisis siguiendo el formato de respuesta clínica establecido.""",
-    "treatment": """## Plan Terapéutico
-Genera un plan de tratamiento para:
+Generate an analysis following the established clinical response format.""",
+    "treatment": """## Therapeutic Plan
+Generate a treatment plan for:
 
-## Diagnóstico establecido:
+## Established diagnosis:
 {diagnosis}
 
-## Datos del paciente:
-- Edad: {age}
-- Peso: {weight} kg
-- Alergias: {allergies}
-- Medicación actual: {current_medications}
-- Comorbilidades: {comorbidities}
+## Patient data:
+- Age: {age}
+- Weight: {weight} kg
+- Allergies: {allergies}
+- Current medication: {current_medications}
+- Comorbidities: {comorbidities}
 
-## Contexto RAG:
+## RAG context:
 {context}
 
-Incluye:
-1. Tratamiento farmacológico con dosis específicas
-2. Medidas no farmacológicas
-3. Criterios de seguimiento
-4. Signos de alarma""",
-    "drug_interaction": """## Verificación de Interacciones Farmacológicas
-Analiza las siguientes medicaciones:
+Include:
+1. Pharmacological treatment with specific doses
+2. Non-pharmacological measures
+3. Follow-up criteria
+4. Warning signs""",
+    "drug_interaction": """## Drug Interaction Check
+Analyze the following medications:
 
-## Medicamentos a evaluar:
+## Medications to evaluate:
 {medications}
 
-## Medicación actual del paciente:
+## Patient's current medication:
 {current_medications}
 
-## Comorbilidades relevantes:
+## Relevant comorbidities:
 {comorbidities}
 
-Identifica:
-1. Interacciones medicamentosas (gravedad, mecanismo)
-2. Contraindicaciones
-3. Ajustes de dosis necesarios
-4. Alternativas terapéuticas si aplica""",
-    "lab_interpretation": """## Interpretación de Laboratorio
-Analiza los siguientes resultados:
+Identify:
+1. Drug interactions (severity, mechanism)
+2. Contraindications
+3. Necessary dose adjustments
+4. Therapeutic alternatives if applicable""",
+    "lab_interpretation": """## Lab Interpretation
+Analyze the following results:
 
-## Resultados de laboratorio:
+## Lab results:
 {lab_results}
 
-## Valores de referencia:
+## Reference values:
 {reference_values}
 
-## Contexto clínico:
+## Clinical context:
 {clinical_context}
 
-Genera:
-1. Interpretación de cada parámetro alterado
-2. Patrones diagnósticos identificados
-3. Estudios adicionales sugeridos
-4. Correlación clínico-laboratorial""",
+Generate:
+1. Interpretation of each abnormal parameter
+2. Identified diagnostic patterns
+3. Suggested additional studies
+4. Clinical-laboratory correlation""",
 }
 
 
@@ -380,16 +343,6 @@ Genera:
 # =============================================================================
 
 DISCLAIMERS = {
-    "educational_es": """---
-
-**Nota**: Esta información es de carácter educativo y formativo. Siempre correlacionar con la clínica del paciente y validar con fuentes primarias y protocolos institucionales.""",
-    "professional_es": """---
-
-**IMPORTANTE**: Esta información es de soporte clínico educacional, no sustituye la evaluación médica presencial ni el juicio clínico profesional.
-
-**EMERGENCIAS**: En situaciones de emergencia real, activar protocolos hospitalarios y contactar servicios de emergencia inmediatamente.
-
-**VALIDACIÓN**: Validar dosis y esquemas con guías locales, protocolos institucionales, comorbilidades y contraindicaciones del paciente.""",
     "educational_en": """---
 
 **Note**: This information is for educational and training purposes. Always correlate with patient's clinical picture and validate with primary sources and institutional protocols.""",
@@ -428,7 +381,7 @@ class PromptManager:
         lang = language or self.config.language
 
         key = (mode.value, lang.value)
-        template = SYSTEM_PROMPTS.get(key, SYSTEM_PROMPTS[("educational", "es")])
+        template = SYSTEM_PROMPTS.get(key, SYSTEM_PROMPTS[("educational", "en")])
 
         # Format with current date and any additional kwargs
         formatted = template.format(
@@ -451,7 +404,7 @@ class PromptManager:
         # Replace placeholders with provided values or empty string
         def replace_placeholder(match: re.Match) -> str:
             key = match.group(1)
-            return str(kwargs.get(key, f"[{key} no proporcionado]"))
+            return str(kwargs.get(key, f"[{key} not provided]"))
 
         formatted = re.sub(r"\{(\w+)\}", replace_placeholder, template)
         return formatted
@@ -466,10 +419,10 @@ class PromptManager:
         content = query
 
         if context:
-            content = f"""## Consulta:
+            content = f"""## Query:
 {query}
 
-## Contexto de conocimiento médico (RAG):
+## Medical knowledge context (RAG):
 {context}"""
 
         return Message.user(content, metadata=metadata or {})
@@ -516,7 +469,7 @@ class PromptManager:
             return response
 
         key = f"{mode.value}_{lang.value}"
-        disclaimer = DISCLAIMERS.get(key, DISCLAIMERS["educational_es"])
+        disclaimer = DISCLAIMERS.get(key, DISCLAIMERS["educational_en"])
 
         return f"{response}\n{disclaimer}"
 
@@ -529,14 +482,12 @@ class PromptManager:
         if not sources or not self.config.include_sources:
             return ""
 
-        lang = language or self.config.language
-
-        header = "📚 **FUENTES:**" if lang == Language.SPANISH else "📚 **SOURCES:**"
+        header = "**SOURCES:**"
 
         formatted = [header]
         for i, source in enumerate(sources, 1):
-            title = source.get("title", "Fuente desconocida")
-            doc_type = source.get("doc_type", "documento")
+            title = source.get("title", "Unknown source")
+            doc_type = source.get("doc_type", "document")
             formatted.append(f"{i}. {title} ({doc_type})")
 
         return "\n".join(formatted)
@@ -549,7 +500,7 @@ class PromptManager:
         """Truncate context to fit token limit."""
         limit = max_tokens or self.config.max_context_tokens
 
-        # Rough estimate: 1 token ≈ 4 characters for Spanish
+        # Rough estimate: 1 token ~= 4 characters
         max_chars = limit * 4
 
         if len(context) <= max_chars:
@@ -563,7 +514,7 @@ class PromptManager:
         if last_period > max_chars * 0.8:
             truncated = truncated[: last_period + 1]
 
-        return truncated + "\n\n[... contexto truncado por límite de tokens ...]"
+        return truncated + "\n\n[... context truncated due to token limit ...]"
 
     def format_medical_data(
         self,
@@ -581,7 +532,7 @@ class PromptManager:
 
 
 def create_prompt_manager(
-    language: str = "es",
+    language: str = "en",
     user_mode: str = "educational",
     **kwargs: Any,
 ) -> PromptManager:

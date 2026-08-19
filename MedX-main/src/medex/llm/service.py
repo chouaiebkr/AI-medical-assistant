@@ -63,7 +63,7 @@ class LLMServiceConfig:
     """Configuration for LLM service."""
 
     # Prompt settings
-    default_language: Language = Language.SPANISH
+    default_language: Language = Language.ENGLISH
     default_user_mode: UserMode = UserMode.EDUCATIONAL
     include_disclaimer: bool = True
     include_sources: bool = True

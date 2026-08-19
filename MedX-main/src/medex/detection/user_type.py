@@ -44,65 +44,65 @@ class UserTypeDetector:
     to non-professionals.
     """
 
-    # Professional medical language patterns (Spanish)
+    # Professional medical language patterns (English)
     PROFESSIONAL_PATTERNS: list[tuple[str, int]] = [
         # High-confidence patterns (score: 3)
-        (r"paciente\s+de\s+\d+\s+a[ñn]os", 3),  # "paciente de 45 años"
-        (r"paciente\s+(masculino|femenino)", 3),  # "paciente masculino/femenino"
-        (r"diagn[oó]stico\s+diferencial", 3),  # "diagnóstico diferencial"
-        (r"c[oó]digo\s+icd", 3),  # "código ICD"
-        (r"protocolo\s+de\s+manejo", 3),  # "protocolo de manejo"
-        (r"presenta\s+.{5,30}evoluci[oó]n", 3),  # "presenta... de X evolución"
+        (r"patient\s+of\s+\d+\s+years?", 3),  # "patient of 45 years"
+        (r"patient\s+(male|female)", 3),  # "patient male/female"
+        (r"differential\s+diagnosis", 3),  # "differential diagnosis"
+        (r"icd\s+code", 3),  # "ICD code"
+        (r"management\s+protocol", 3),  # "management protocol"
+        (r"presents\s+.{5,30}evolution", 3),  # "presents ... of X evolution"
         # Medium-confidence patterns (score: 2)
-        (r"caso\s+cl[ií]nico", 2),  # "caso clínico"
-        (r"tratamiento\s+con", 2),  # "tratamiento con"
-        (r"dosis\s+de", 2),  # "dosis de"
-        (r"mg\s+cada", 2),  # "mg cada"
-        (r"manejo\s+de", 2),  # "manejo de"
-        (r"exploraci[oó]n\s+f[ií]sica", 2),  # "exploración física"
-        (r"signos\s+vitales", 2),  # "signos vitales"
-        (r"anamnesis", 2),  # "anamnesis"
-        (r"antecedentes\s+patol[oó]gicos", 2),  # "antecedentes patológicos"
-        (r"antecedentes\s+de\s+\w+", 2),  # "antecedentes de HTA"
-        (r"\b(hta|dm2?|irc|epoc|iam)\b", 2),  # medical abbreviations
-        (r"irradiaci[oó]n\s+a", 2),  # "irradiación a"
-        (r"diaforesis", 2),  # "diaforesis"
+        (r"clinical\s+case", 2),  # "clinical case"
+        (r"treatment\s+with", 2),  # "treatment with"
+        (r"dose\s+of", 2),  # "dose of"
+        (r"mg\s+every", 2),  # "mg every"
+        (r"management\s+of", 2),  # "management of"
+        (r"physical\s+examination", 2),  # "physical examination"
+        (r"vital\s+signs", 2),  # "vital signs"
+        (r"history\s+taking", 2),  # "history taking"
+        (r"past\s+medical\s+history", 2),  # "past medical history"
+        (r"history\s+of\s+\w+", 2),  # "history of HTN"
+        (r"\b(htn|dm2?|ckd|copd|mi)\b", 2),  # medical abbreviations
+        (r"radiation\s+to", 2),  # "radiation to"
+        (r"diaphoresis", 2),  # "diaphoresis"
         # Low-confidence patterns (score: 1)
-        (r"protocolo\s+de", 1),  # "protocolo de"
-        (r"seguimiento", 1),  # "seguimiento"
-        (r"antecedentes", 1),  # "antecedentes"
-        (r"valoraci[oó]n", 1),  # "valoración"
-        (r"interconsulta", 1),  # "interconsulta"
-        (r"derivaci[oó]n", 1),  # "derivación"
-        (r"historia\s+cl[ií]nica", 1),  # "historia clínica"
-        (r"hallazgos", 1),  # "hallazgos"
-        (r"evoluci[oó]n", 1),  # "evolución"
-        (r"presenta\b", 1),  # "presenta"
+        (r"protocol\s+of", 1),  # "protocol of"
+        (r"follow-up", 1),  # "follow-up"
+        (r"history", 1),  # "history"
+        (r"assessment", 1),  # "assessment"
+        (r"consultation", 1),  # "consultation"
+        (r"referral", 1),  # "referral"
+        (r"clinical\s+history", 1),  # "clinical history"
+        (r"findings", 1),  # "findings"
+        (r"evolution", 1),  # "evolution"
+        (r"presents\b", 1),  # "presents"
     ]
 
-    # Patient/educational language patterns (Spanish)
+    # Patient/educational language patterns (English)
     EDUCATIONAL_PATTERNS: list[tuple[str, int]] = [
         # High-confidence patterns (score: 3)
-        (r"me\s+duele", 3),  # "me duele"
-        (r"tengo\s+dolor", 3),  # "tengo dolor"
-        (r"qu[eé]\s+puedo\s+tomar", 3),  # "qué puedo tomar"
-        (r"es\s+grave", 3),  # "es grave"
-        (r"debo\s+preocuparme", 3),  # "debo preocuparme"
+        (r"my\s+\w+\s+hurts", 3),  # "my head hurts"
+        (r"i\s+have\s+pain", 3),  # "I have pain"
+        (r"what\s+can\s+i\s+take", 3),  # "what can I take"
+        (r"is\s+it\s+serious", 3),  # "is it serious"
+        (r"should\s+i\s+worry", 3),  # "should I worry"
         # Medium-confidence patterns (score: 2)
-        (r"me\s+siento", 2),  # "me siento"
-        (r"tengo", 2),  # "tengo"
-        (r"siento", 2),  # "siento"
-        (r"me\s+pasa", 2),  # "me pasa"
-        (r"mi\s+hijo", 2),  # "mi hijo"
-        (r"mi\s+esposa", 2),  # "mi esposa"
-        (r"mi\s+familia", 2),  # "mi familia"
-        (r"qu[eé]\s+significa", 2),  # "qué significa"
+        (r"i\s+feel", 2),  # "I feel"
+        (r"i\s+have", 2),  # "I have"
+        (r"i\s+feel\b", 2),  # "I feel" (duplicate variant)
+        (r"happens\s+to\s+me", 2),  # "happens to me"
+        (r"my\s+son", 2),  # "my son"
+        (r"my\s+wife", 2),  # "my wife"
+        (r"my\s+family", 2),  # "my family"
+        (r"what\s+does\s+\w+\s+mean", 2),  # "what does X mean"
         # Low-confidence patterns (score: 1)
-        (r"me\s+preocupa", 1),  # "me preocupa"
-        (r"es\s+normal", 1),  # "es normal"
-        (r"por\s+qu[eé]", 1),  # "por qué"
-        (r"c[oó]mo\s+puedo", 1),  # "cómo puedo"
-        (r"necesito\s+saber", 1),  # "necesito saber"
+        (r"i\s+worry", 1),  # "I worry"
+        (r"is\s+it\s+normal", 1),  # "is it normal"
+        (r"why", 1),  # "why"
+        (r"how\s+can\s+i", 1),  # "how can I"
+        (r"i\s+need\s+to\s+know", 1),  # "I need to know"
     ]
 
     # Professional threshold - scores above this indicate professional
